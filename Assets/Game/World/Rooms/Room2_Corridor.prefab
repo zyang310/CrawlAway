@@ -416,7 +416,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5645766010276925273, guid: e64f96ece90b7442ab0c2034a3751a28, type: 3}
       propertyPath: m_Name
-      value: Block Red
+      value: Block A
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -640,7 +640,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2939353541457406925, guid: d5d02f31305224dd3ac1f7ecd748fdc5, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.0016001463
+      value: 0.012499988
       objectReference: {fileID: 0}
     - target: {fileID: 2939353541457406925, guid: d5d02f31305224dd3ac1f7ecd748fdc5, type: 3}
       propertyPath: m_LocalPosition.z
@@ -698,7 +698,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 4832945989550475949, guid: f101f9b82ba52417ca8f73282a4fa310, type: 3}
       propertyPath: m_Name
-      value: Block Blue
+      value: Block E
       objectReference: {fileID: 0}
     - target: {fileID: 6436090525673644995, guid: f101f9b82ba52417ca8f73282a4fa310, type: 3}
       propertyPath: m_LocalPosition.x
