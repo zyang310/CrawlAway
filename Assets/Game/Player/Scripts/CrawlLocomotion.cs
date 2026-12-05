@@ -74,7 +74,8 @@ namespace EscapeKitchen.Player
         [SerializeField] float grabReach = 0.2f;
         [Tooltip("PalmDown: a flat palm this close to the floor (or below it) grips the floor.")]
         [SerializeField] float plantHeight = 0.12f;
-        [Tooltip("A gripping hand lets go when lifted this much higher than where it could grip.")]
+        [Tooltip("A gripping hand lets go when lifted this much higher than where it could grip, " +
+                 "or this much above the lowest point of its pull (lifting the hand to reach ends the grip).")]
         [SerializeField] float liftMargin = 0.08f;
         [Tooltip("PalmDown: how much the palm must face down (1 = straight down, 0 = sideways).")]
         [SerializeField, Range(-1f, 1f)] float minPalmDown = 0.25f;
@@ -96,6 +97,10 @@ namespace EscapeKitchen.Player
         [Header("Crawl motion")]
         [Tooltip("1 = the gripping hand stays glued to the floor (recommended). Higher goes further per pull, but the hand visibly slides.")]
         [SerializeField] float pullGain = 1f;
+        [Tooltip("Floor grips only move you forward or sideways (relative to where you look), never backward. " +
+                 "Stops the slide back when a hand reaching for the next grip still reads as closed. " +
+                 "Turn off to allow pushing yourself backward.")]
+        [SerializeField] bool preventBackwardSlide = true;
         [Tooltip("Speed kept after letting go. 0 = stop dead, like friction on hands and knees.")]
         [SerializeField, Range(0f, 1f)] float releaseMomentum = 0f;
         [Tooltip("How quickly any kept momentum fades (per second).")]
@@ -134,6 +139,7 @@ namespace EscapeKitchen.Player
             public bool byGrab;          // gripped with a fist/pinch rather than a flat palm
             public bool climbing;        // holding a climbable: pulls move you in 3D, no gravity
             public float gripY;          // world height of the grip, caps how high a climb lifts you
+            public float lowestHeight;   // lowest palm height above the floor during this grip
             public int plantOrder;       // the most recent grip drives the motion
             public Vector3 lastLocal;    // smoothed palm position in tracking space
             public Vector3 frameDelta;   // smoothed palm movement this frame
@@ -230,7 +236,11 @@ namespace EscapeKitchen.Player
                 // Keep the gripping hand where it is: the body moves the other way. On the floor
                 // only sideways; on a climbable, up and down too (pull down to rise).
                 move = -cameraRig.trackingSpace.TransformVector(driver.frameDelta) * pullGain;
-                if (!driver.climbing) move.y = 0f;
+                if (!driver.climbing)
+                {
+                    move.y = 0f;
+                    if (preventBackwardSlide) move = WithoutBackward(move);
+                }
                 else move.y = Mathf.Min(move.y, Mathf.Max(driver.gripY + climbOverMargin - FloorY, 0f));
                 move = Vector3.ClampMagnitude(move, maxSpeed * dt);
                 _velocity = new Vector3(move.x, 0f, move.z) / dt;
@@ -359,6 +369,7 @@ namespace EscapeKitchen.Player
                 state.byGrab = floorGrab || climbGrab;
                 state.climbing = climbGrab;
                 state.gripY = hand.PalmPosition.y;
+                state.lowestHeight = height;
                 state.plantOrder = ++_plantCounter;
                 state.filtered = state.lastLocal = raw;
                 state.filterSpeed = Vector3.zero;
@@ -366,10 +377,14 @@ namespace EscapeKitchen.Player
                 return;
             }
 
+            // Lifting a gripping hand to reach for the next grip ends the grip, even while the
+            // fingers still read as half closed (hand tracking reports opening late).
+            state.lowestHeight = Mathf.Min(state.lowestHeight, height);
             bool release = state.climbing
                 ? !hand.IsClosed(true)
                 : state.byGrab
                     ? !hand.IsClosed(true) || height > grabReach + liftMargin
+                      || height > state.lowestHeight + liftMargin
                     : height > plantHeight + liftMargin || palmDown < minPalmDown - 0.2f;
             if (release)
             {
@@ -382,6 +397,23 @@ namespace EscapeKitchen.Player
             state.lastLocal = local;
             if (delta.magnitude > maxHandStep) return; // tracking glitch, skip this frame
             state.frameDelta = delta;
+        }
+
+        /// <summary>
+        /// Drops the part of a floor-grip move that would carry you backward, relative to where
+        /// you look. A crawl stroke pulls you forward; a hand sliding forward while it still reads
+        /// as gripping (reaching for the next grip, or an older hand taking over) must not.
+        /// </summary>
+        Vector3 WithoutBackward(Vector3 move)
+        {
+            Transform head = cameraRig.centerEyeAnchor;
+            // Looking down at the floor, the top of the head points the way you face.
+            Vector3 facing = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (head.forward.y < 0f) facing += Vector3.ProjectOnPlane(head.up, Vector3.up);
+            if (facing.sqrMagnitude < 1e-4f) return move;
+            facing.Normalize();
+            float along = Vector3.Dot(move, facing);
+            return along < 0f ? move - facing * along : move;
         }
 
         bool TouchingClimbable(PlayerHand hand)

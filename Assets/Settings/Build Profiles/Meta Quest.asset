@@ -258,7 +258,11 @@ MonoBehaviour:
     - line: '|   visionOSBundleVersion: 1.0'
     - line: '|   tvOSBundleVersion: 1.0'
     - line: '|   bundleVersion: 0.1.0'
-    - line: '|   preloadedAssets: []'
+    - line: '|   preloadedAssets:'
+    - line: '|   - {fileID: 11400000, guid: f3810fcb23424420ba1ebca0353a49e2, type: 2}'
+    - line: '|   - {fileID: -2868963137891147132, guid: 5ba679ba91ec34f7182e4d3220da6474, type: 2}'
+    - line: '|   - {fileID: -5094438396711327102, guid: a1286408e63de4c10933d153803cfe58, type: 2}'
+    - line: '|   - {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}'
     - line: '|   metroInputSource: 0'
     - line: '|   wsaTransparentSwapchain: 0'
     - line: '|   xboxOneDisableKinectGpuReservation: 1'
@@ -1031,7 +1035,7 @@ MonoBehaviour:
         m_ExportAsGoogleAndroidProject: 0
         m_DebugSymbolLevel: 1
         m_DebugSymbolFormat: 5
-        m_CurrentDeploymentTargetId: __builtin__target_default
+        m_CurrentDeploymentTargetId: 340YC10G9K0D14
         m_BuildType: 2
         m_LinkTimeOptimization: 0
         m_BuildAppBundle: 0
