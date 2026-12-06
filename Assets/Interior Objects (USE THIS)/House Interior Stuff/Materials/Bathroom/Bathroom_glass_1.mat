@@ -341,8 +341,8 @@ Material:
     - _ZTestModeDistortion: 4
     - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 0, g: 0.95805234, b: 1, a: 0.2}
-    - _Color: {r: 0, g: 0.95805234, b: 1, a: 0.2}
+    - _BaseColor: {r: 0.126691, g: 0.3096127, b: 0.6886792, a: 0.2}
+    - _Color: {r: 0.12669095, g: 0.30961266, b: 0.6886792, a: 0.2}
     - _ColorGlass: {r: 1, g: 1, b: 1, a: 1}
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}

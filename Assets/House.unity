@@ -1361,7 +1361,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2570863201642711066, guid: ffd2d8506459aa64db75660989e70550, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 13.88456
+      value: 13.442
       objectReference: {fileID: 0}
     - target: {fileID: 2570863201642711066, guid: ffd2d8506459aa64db75660989e70550, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1465,10 +1465,26 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8680707}
     m_Modifications:
+    - target: {fileID: 1783984322348406560, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c6fc8e8d24a39324da3a81ba04501f09, type: 2}
     - target: {fileID: 1820201676941036124, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
       propertyPath: m_Name
       value: TwotierHouseClimbable
       objectReference: {fileID: 0}
+    - target: {fileID: 5566487953011279269, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6116d74f7ebdd4866a34983b4743f1eb, type: 2}
+    - target: {fileID: 5833861222113790064, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c6fc8e8d24a39324da3a81ba04501f09, type: 2}
+    - target: {fileID: 6239679766912953127, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c18acb434e5f347e7bb5dbf640dc3848, type: 2}
     - target: {fileID: 7238363910007012404, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
       propertyPath: m_LocalPosition.x
       value: 17.268896
@@ -1509,6 +1525,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7833277905977814709, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c18acb434e5f347e7bb5dbf640dc3848, type: 2}
+    - target: {fileID: 8363305097944336672, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 90d2d2a816a8009478f18b21833fbfee, type: 2}
+    - target: {fileID: 8892450227358159799, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c6fc8e8d24a39324da3a81ba04501f09, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
