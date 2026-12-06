@@ -2,44 +2,36 @@
 {
     Properties
     {
-        [Header(Base Map)]
         _MainTex ("Base Texture", 2D) = "white" {}
         _Color ("Main Color", Color) = (1,1,1,1)
 
-        [Header(Outline Settings)]
         _OutlineColor ("Outline Color", Color) = (0,0,0,1)
         _OutlineWidth ("Outline Width", Float) = 0.005
 
-        [Header(Rim Lighting)]
         _RimColor ("Rim Color", Color) = (1,1,1,1)
         _RimPower ("Rim Power", Range(0.5,10)) = 3
         _RimIntensity ("Rim Intensity", Range(0,3)) = 1
 
-        [Header(Metallic and Emission)]
         _MetallicStrength ("Metallic Strength", Range(0,1)) = 0
         _MetallicColor ("Metallic Color", Color) = (1,1,1,1)
         _EmissionColor ("Emission Color", Color) = (0,0,0,1)
 
-        [Header(Cel Shading)]
-        _ShadeThreshold ("Shade Threshold", Range(0,1)) = 0
-        _ShadeIntensity ("Shade Intensity", Range(0,1)) = 0
-        _ShadeColor ("Shade Color", Color) = (1,1,1,1)
+        _ShadeThreshold ("Shade Threshold", Range(0,1)) = 0.5
+        _ShadeIntensity ("Shade Intensity", Range(0,1)) = 0.5
+        _ShadeColor ("Shade Color", Color) = (0,0,0,1)
     }
 
     SubShader
     {
-        Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
+        Tags { "RenderType"="Opaque" }
         LOD 200
 
-        // ------------------------------------------------------------
-        // PASS 1: OUTLINE
-        // ------------------------------------------------------------
+        // === Outline Pass ===
         Pass
         {
             Name "OUTLINE"
             Cull Front
             ZWrite On
-
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -61,9 +53,8 @@
             {
                 v2f o;
                 float3 norm = normalize(v.normal);
-                float4 pos = v.vertex;
-                pos.xyz += norm * _OutlineWidth;
-                o.pos = UnityObjectToClipPos(pos);
+                v.vertex.xyz += norm * _OutlineWidth;
+                o.pos = UnityObjectToClipPos(v.vertex);
                 return o;
             }
 
@@ -74,15 +65,15 @@
             ENDCG
         }
 
-        // ------------------------------------------------------------
-        // PASS 2: BASE LIGHTING & EFFECTS
-        // ------------------------------------------------------------
+        // === Base Lighting Pass ===
         Pass
         {
             Name "BASE"
             Tags { "LightMode"="UniversalForward" }
             Cull Back
             ZWrite On
+            // No transparency
+            Blend Off
 
             CGPROGRAM
             #pragma vertex vert
@@ -90,7 +81,6 @@
             #include "UnityCG.cginc"
 
             sampler2D _MainTex;
-            float4 _MainTex_ST; 
             fixed4 _Color;
 
             fixed4 _RimColor;
@@ -124,7 +114,7 @@
             {
                 v2f o;
                 o.pos = UnityObjectToClipPos(v.vertex);
-                o.uv = TRANSFORM_TEX(v.uv, _MainTex);
+                o.uv = v.uv;
                 o.worldNormal = UnityObjectToWorldNormal(v.normal);
                 o.worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
                 return o;
@@ -132,34 +122,35 @@
 
             fixed4 frag(v2f i) : SV_Target
             {
+                // Base color
                 fixed4 baseCol = tex2D(_MainTex, i.uv) * _Color;
 
+                // Lighting setup
                 float3 viewDir = normalize(_WorldSpaceCameraPos - i.worldPos);
                 float3 normal = normalize(i.worldNormal);
                 float3 lightDir = normalize(_WorldSpaceLightPos0.xyz);
                 float NdotL = saturate(dot(normal, lightDir));
 
-                // Cel Shading Logic
+                // Toon shading
                 float shadeMask = step(NdotL, _ShadeThreshold);
                 float litMask = 1.0 - shadeMask;
 
-                fixed3 litCol = baseCol.rgb;
-                // Shadow color darkened by Intensity
-                fixed3 shadeCol = baseCol.rgb * _ShadeColor.rgb * (1.0 - _ShadeIntensity);
-                fixed3 lightingCol = (litCol * litMask) + (shadeCol * shadeMask);
+                fixed3 litCol = baseCol.rgb * NdotL;
+                fixed3 shadeCol = baseCol.rgb * _ShadeColor.rgb * _ShadeIntensity;
+                fixed3 lightingCol = litCol * litMask + shadeCol * shadeMask;
 
                 // Rim Light
-                float rim = pow(1.0 - saturate(dot(viewDir, normal)), _RimPower) * _RimIntensity;
+                float rim = pow(1 - saturate(dot(viewDir, normal)), _RimPower) * _RimIntensity;
                 fixed3 rimCol = _RimColor.rgb * rim;
 
-                // Specular
+                // Specular highlight
                 float3 halfDir = normalize(lightDir + viewDir);
-                float spec = pow(saturate(dot(normal, halfDir)), 32) * _MetallicStrength;
+                float spec = pow(saturate(dot(normal, halfDir)), 16) * _MetallicStrength;
                 fixed3 specCol = _MetallicColor.rgb * spec;
 
+                // Final color
                 fixed3 finalCol = lightingCol + rimCol + specCol + _EmissionColor.rgb;
-                
-                return fixed4(finalCol, 1.0);
+                return fixed4(finalCol, 1.0); // Always opaque
             }
             ENDCG
         }
