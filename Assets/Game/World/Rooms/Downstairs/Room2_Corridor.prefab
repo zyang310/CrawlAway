@@ -352,6 +352,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4742059240258353500, guid: 0fe2d9579632f4847a813706ec6502c5, type: 3}
+      propertyPath: m_Pitch
+      value: 0.9028401
+      objectReference: {fileID: 0}
     - target: {fileID: 5620421568578530466, guid: 0fe2d9579632f4847a813706ec6502c5, type: 3}
       propertyPath: m_Name
       value: Rubber Duck A
