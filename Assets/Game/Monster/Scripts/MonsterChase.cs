@@ -20,6 +20,14 @@ namespace EscapeKitchen.Monster
         [SerializeField] float chaseSpeed = 2f;
         [SerializeField] float catchRadius = 0.65f;
 
+        [Header("Stairs")]
+        [Tooltip("Stepping onto the first step makes the monster chase from wherever it is, and it doesn't give up " +
+                 "(hiding and distance no longer shake it off). Every enabled collider under this object counts as the stairs. " +
+                 "Empty = the object named \"Stairs\" in the building shell.")]
+        [SerializeField] Transform stairs;
+        [Tooltip("How far above the bottom of the stairs the player's feet must be to count as on the first step, in metres.")]
+        [SerializeField] float firstStepHeight = 0.2f;
+
         readonly RaycastHit[] floorHits = new RaycastHit[24];
         MonsterPatrol patrol;
         NavMeshAgent agent;
@@ -32,6 +40,18 @@ namespace EscapeKitchen.Monster
         float resumeDetectionAt;
         bool chasing;
         bool caught;
+        bool lockedOn;
+        bool stunned;
+        float stunnedUntil = float.NegativeInfinity;
+        float slowedUntil = float.NegativeInfinity;
+        float slowMultiplier = 1f;
+
+        /// <summary>True while it's chasing the player.</summary>
+        public bool IsChasing => chasing;
+        /// <summary>True once the player has reached the stairs: it chases until it catches them.</summary>
+        public bool IsLockedOn => lockedOn;
+        /// <summary>True while it's standing dazed after being hit by a toy.</summary>
+        public bool IsStunned => stunned;
 
         void Awake()
         {
@@ -45,12 +65,30 @@ namespace EscapeKitchen.Monster
             screamSource.minDistance = 2f;
             screamSource.maxDistance = 12f;
             screamSource.volume = 0.85f;
+
+            if (!stairs && buildingShell)
+                foreach (var t in buildingShell.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "Stairs") { stairs = t; break; }
+            if (!stairs) Debug.LogWarning($"{name}: MonsterChase can't find the stairs, so reaching them won't start a chase.", this);
         }
 
         void Update()
         {
             ClearShake();
             if (caught || !agent.isOnNavMesh || !player.isActiveAndEnabled) return;
+
+            if (stunned)
+            {
+                if (Time.time < stunnedUntil) return;
+                EndStun();
+            }
+
+            // Reaching the stairs: it comes for you from anywhere in the house, for good.
+            if (!lockedOn && IsPlayerOnStairs())
+            {
+                lockedOn = true;
+                if (!chasing) StartChase();
+            }
 
             Vector3 delta = player.transform.position - transform.position;
             float distance = delta.magnitude;
@@ -63,11 +101,13 @@ namespace EscapeKitchen.Monster
                 return;
             }
 
-            if (hidden || distance >= escapeRadius)
+            if (!lockedOn && (hidden || distance >= escapeRadius))
             {
                 StopChase();
                 return;
             }
+
+            agent.speed = chaseSpeed * (Time.time < slowedUntil ? slowMultiplier : 1f);
 
             if (distance <= catchRadius && HasClearPathToPlayer())
             {
@@ -119,6 +159,61 @@ namespace EscapeKitchen.Monster
                     return false;
 
             return true;
+        }
+
+        bool IsPlayerOnStairs()
+        {
+            if (!stairs) return false;
+            Vector3 feet = player.transform.position;
+            var ray = new Ray(feet + Vector3.up * 0.5f, Vector3.down);
+            bool any = false;
+            Bounds all = default;
+            float highest = float.NegativeInfinity;
+            foreach (var c in stairs.GetComponentsInChildren<Collider>())
+            {
+                if (!c.enabled || c.isTrigger) continue;
+                if (!any) { all = c.bounds; any = true; } else all.Encapsulate(c.bounds);
+                if (c.Raycast(ray, out var hit, 1.5f)) highest = Mathf.Max(highest, hit.point.y);
+            }
+            // The bottom tread is level with the floor, so "on the stairs" means on a raised step.
+            return any && highest >= all.min.y + firstStepHeight;
+        }
+
+        /// <summary>
+        /// Daze the monster: it stands still for <paramref name="seconds"/>, then chases at
+        /// <paramref name="slowFactor"/> of its speed for <paramref name="slowFor"/> more seconds.
+        /// It can't catch the player while dazed. Used by <see cref="MonsterToyHit"/>.
+        /// </summary>
+        public void Stun(float seconds, float slowFor = 0f, float slowFactor = 1f)
+        {
+            if (caught || seconds <= 0f) return;
+            stunned = true;
+            stunnedUntil = Mathf.Max(stunnedUntil, Time.time + seconds);
+            slowedUntil = stunnedUntil + Mathf.Max(0f, slowFor);
+            slowMultiplier = Mathf.Clamp(slowFactor, 0.05f, 1f);
+            patrol.enabled = false;
+            if (agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+                agent.velocity = Vector3.zero;
+            }
+            patrol.PlayIdle();
+            if (screamSource.isPlaying) screamSource.Pause();
+        }
+
+        void EndStun()
+        {
+            stunned = false;
+            if (chasing)
+            {
+                agent.isStopped = false;
+                patrol.PlayChaseWalk();
+                screamSource.UnPause();
+            }
+            else
+            {
+                patrol.enabled = true; // picks its route back up
+            }
         }
 
         void StartChase()

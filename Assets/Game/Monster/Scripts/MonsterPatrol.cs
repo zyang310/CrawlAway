@@ -120,6 +120,7 @@ namespace EscapeKitchen.Monster
         }
 
         internal void PlayChaseWalk() => Play(_walkHash);
+        internal void PlayIdle() => Play(_idleHash);
 
         void GoTo(int stop)
         {
