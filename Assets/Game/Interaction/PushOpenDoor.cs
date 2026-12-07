@@ -31,14 +31,28 @@ namespace EscapeKitchen.Interaction
 
         void TryOpen(Collider other)
         {
-            if (opened || !HandPusher.IsHandCollider(other)) return;
+            if (!HandPusher.IsHandCollider(other)) return;
 
-            float side = transform.InverseTransformPoint(other.bounds.center).z - panel.center.z;
-            if (Mathf.Abs(side) < 0.001f) return;
+            // Use the player's side even if the reaching hand has crossed the panel.
+            var player = HandPusher.GetProbePlayer(other);
+            OpenAwayFrom(player ? player.transform.position : other.bounds.center);
+        }
 
-            // The panel extends along local X. Swing away from the contacting hand.
-            float direction = Mathf.Sign(panel.center.x * side);
-            target = transform.localRotation * Quaternion.Euler(0f, direction * 90f, 0f);
+        public void OpenAwayFrom(Vector3 contactPosition)
+        {
+            if (opened) return;
+
+            Vector3 panelCenter = transform.TransformPoint(panel.center);
+            Vector3 hingeToPanel = transform.TransformVector(Vector3.right * panel.center.x);
+            Vector3 positiveSwing = Vector3.Cross(transform.up, hingeToPanel);
+            float towardContact = Vector3.Dot(positiveSwing, contactPosition - panelCenter);
+            if (Mathf.Abs(towardContact) < 0.001f) return;
+
+            float direction = towardContact > 0f ? -1f : 1f;
+            // Rotating below a non-uniformly scaled frame stretches the panel.
+            // Keep its closed world pose and dimensions before starting the swing.
+            transform.SetParent(null, worldPositionStays: true);
+            target = transform.rotation * Quaternion.Euler(0f, direction * 90f, 0f);
             opened = true;
 
             if (originalDoor.openDoor && TryGetComponent(out AudioSource source))
@@ -48,8 +62,8 @@ namespace EscapeKitchen.Interaction
         void FixedUpdate()
         {
             if (!opened) return;
-            transform.localRotation = Quaternion.RotateTowards(
-                transform.localRotation, target, 240f * Time.fixedDeltaTime);
+            transform.rotation = Quaternion.RotateTowards(
+                transform.rotation, target, 240f * Time.fixedDeltaTime);
         }
     }
 }

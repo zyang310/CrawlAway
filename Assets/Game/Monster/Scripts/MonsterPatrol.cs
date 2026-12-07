@@ -1,3 +1,4 @@
+using EscapeKitchen.Interaction;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -92,6 +93,8 @@ namespace EscapeKitchen.Monster
                 return;
             }
 
+            OpenDoorAhead();
+
             if (animator && animator.isActiveAndEnabled)
                 animator.speed = Mathf.Clamp(_agent.velocity.magnitude / walkAnimationSpeed, 0.4f, 1.6f);
 
@@ -100,6 +103,23 @@ namespace EscapeKitchen.Monster
             else if (!_agent.pathPending && _agent.pathStatus == NavMeshPathStatus.PathInvalid)
                 GoTo((_stop + 1) % route.childCount); // can't reach this stop: skip it
         }
+
+        internal void OpenDoorAhead()
+        {
+            Vector3 direction = Vector3.ProjectOnPlane(_agent.desiredVelocity, Vector3.up);
+            if (direction.sqrMagnitude < 0.001f) return;
+
+            Vector3 origin = _agent.nextPosition + Vector3.up * (_agent.height * 0.5f);
+            float reach = _agent.radius + 0.12f;
+            if (Physics.Raycast(origin, direction.normalized, out var hit, reach,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                hit.collider.TryGetComponent<PushOpenDoor>(out var door))
+            {
+                door.OpenAwayFrom(origin);
+            }
+        }
+
+        internal void PlayChaseWalk() => Play(_walkHash);
 
         void GoTo(int stop)
         {

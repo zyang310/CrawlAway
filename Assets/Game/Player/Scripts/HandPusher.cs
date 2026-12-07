@@ -33,11 +33,16 @@ namespace EscapeKitchen.Player
             public SphereCollider collider;
         }
 
-        static readonly HashSet<Collider> s_probeColliders = new HashSet<Collider>();
+        static readonly Dictionary<Collider, PlayerHand> s_probeColliders = new Dictionary<Collider, PlayerHand>();
         static readonly Collider[] s_overlaps = new Collider[16];
 
         /// <summary>Is this collider one of the players' hand spheres? (So hands don't grip themselves.)</summary>
-        public static bool IsHandCollider(Collider c) => c != null && s_probeColliders.Contains(c);
+        public static bool IsHandCollider(Collider c) => c != null && s_probeColliders.ContainsKey(c);
+
+        public static CrawlLocomotion GetProbePlayer(Collider collider)
+        {
+            return s_probeColliders.TryGetValue(collider, out var hand) && hand ? hand.Locomotion : null;
+        }
 
         PlayerHand _hand;
         readonly List<Probe> _probes = new List<Probe>();
@@ -115,7 +120,7 @@ namespace EscapeKitchen.Player
             body.detectCollisions = false;
             var col = go.AddComponent<SphereCollider>();
             col.radius = radius;
-            s_probeColliders.Add(col);
+            s_probeColliders.Add(col, _hand);
             _probes.Add(new Probe { joint = joint, body = body, collider = col });
         }
 
@@ -162,7 +167,7 @@ namespace EscapeKitchen.Player
             for (int i = 0; i < n; i++)
             {
                 var c = s_overlaps[i];
-                if (s_probeColliders.Contains(c)) continue;
+                if (s_probeColliders.ContainsKey(c)) continue;
                 var rb = c.attachedRigidbody;
                 if (rb == null || rb.isKinematic) continue;
                 var g = rb.GetComponent<Grabbable>();
