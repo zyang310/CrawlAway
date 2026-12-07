@@ -55,6 +55,16 @@ namespace EscapeKitchen.World
         [SerializeField] bool warmUpRoom = true;
         [SerializeField] Color roomAmbient = new Color(0.3f, 0.3f, 0.32f, 1f);
         [SerializeField, Min(0.1f)] float fadeSeconds = 2.5f;
+        [Header("Found Parents: Mom picks up the baby")]
+        [Tooltip("Mom wakes up, sits up and lifts the baby before the words appear.")]
+        [SerializeField] bool momPicksUpBaby = true;
+        [Tooltip("Mom in the bed. Empty = the ParentInBed marked \"Is Mom\".")]
+        [SerializeField] ParentInBed mom;
+        [SerializeField, Min(0.1f)] float sitUpSeconds = 1.6f;
+        [Tooltip("How far Mom sits up from lying on her pillow, in degrees.")]
+        [SerializeField, Range(30f, 85f)] float sitUpAngle = 55f;
+        [Tooltip("Seconds to lift the baby. Keep it slow and smooth: moving someone's view in VR can be uncomfortable.")]
+        [SerializeField, Min(0.5f)] float liftSeconds = 2.4f;
         [Tooltip("Restart by itself after this many seconds on the end screen.")]
         [SerializeField, Min(3f)] float restartAfterSeconds = 20f;
 
@@ -79,6 +89,15 @@ namespace EscapeKitchen.World
 
         static bool s_ended;
         bool _clapped;
+
+        // Mom-holds-the-baby state, kept while the celebration plays.
+        Transform _momPivot;
+        Quaternion _momPose;
+        bool _holding;
+        Vector3 _babyEyeLocal;
+        float _babyYawOffset;
+        // Where the baby's eyes end up: in front of Mom's chest, a little below her face.
+        const float HoldForward = 0.55f, HoldUp = 0.24f;
 
         void Awake()
         {
@@ -210,6 +229,9 @@ namespace EscapeKitchen.World
             music.spatialBlend = 0f;
             music.volume = 0f;
             if (happyMusic) music.Play();
+            StartCoroutine(FadeMusicIn(music));
+
+            if (momPicksUpBaby) yield return MomPicksUpBaby();
 
             BuildScreen(out var root, out var glow, out var title, out var hint, message, subMessage, new Color(0.3f, 0.15f, 0.05f, 0.6f));
             title.rectTransform.localScale = Vector3.zero;
@@ -233,7 +255,7 @@ namespace EscapeKitchen.World
                 float fade = Mathf.SmoothStep(0f, 1f, t / fadeSeconds);
 
                 glow.color = new Color(tint.r, tint.g, tint.b, tint.a * fade);
-                music.volume = fade * musicVolume;
+                if (_holding) RockBaby(Time.unscaledTime);
                 if (warmUpRoom)
                 {
                     RenderSettings.ambientLight = Color.Lerp(ambientFrom, roomAmbient, fade);
@@ -274,7 +296,7 @@ namespace EscapeKitchen.World
             string word = cheers[Random.Range(0, cheers.Length)];
             // Keep clear of the middle band where the main message sits.
             float x = Random.value < 0.5f ? Random.Range(0.08f, 0.32f) : Random.Range(0.68f, 0.92f);
-            float y = Random.Range(0.12f, 0.4f);
+            float y = Random.Range(0.42f, 0.62f);
             var text = MakeText(parent, "Cheer", word, font, Random.Range(36, 56), new Vector2(x - 0.1f, y), new Vector2(x + 0.1f, y + 0.08f));
             if (overlay) text.material = overlay;
             var shadow = text.gameObject.AddComponent<Outline>();
@@ -300,7 +322,7 @@ namespace EscapeKitchen.World
             var picture = toyPictures[Random.Range(0, toyPictures.Length)];
             if (!picture) yield break;
             float x = Random.value < 0.5f ? Random.Range(0.06f, 0.3f) : Random.Range(0.7f, 0.94f);
-            float y = Random.Range(0.08f, 0.35f);
+            float y = Random.Range(0.4f, 0.6f);
             var image = new GameObject("Toy", typeof(RectTransform)).AddComponent<RawImage>();
             image.transform.SetParent(parent, false);
             image.texture = picture;
@@ -325,6 +347,137 @@ namespace EscapeKitchen.World
                 yield return null;
             }
             Destroy(image.gameObject);
+        }
+
+        IEnumerator FadeMusicIn(AudioSource music)
+        {
+            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 2f)
+            {
+                music.volume = Mathf.SmoothStep(0f, musicVolume, t);
+                yield return null;
+            }
+            music.volume = musicVolume;
+        }
+
+        // Mom wakes, sits up, turns to the baby and lifts it to her chest.
+        IEnumerator MomPicksUpBaby()
+        {
+            if (!mom)
+                foreach (var p in FindObjectsByType<ParentInBed>(FindObjectsInactive.Exclude))
+                    if (p.isMom) { mom = p; break; }
+            if (!mom || !mom.Spine || !player || !eye) yield break;
+
+            // The room lights come up and the baby's headlight goes off (it would glare on Mom's face).
+            var headlight = player.GetComponentInChildren<EscapeKitchen.Player.Headlight>();
+            if (headlight) headlight.SetOn(false);
+            Color ambientFrom = RenderSettings.ambientLight;
+            float fogFrom = RenderSettings.fogDensity;
+            StartCoroutine(Lerp(1.5f, k =>
+            {
+                if (!warmUpRoom) return;
+                RenderSettings.ambientLight = Color.Lerp(ambientFrom, roomAmbient, k);
+                RenderSettings.fogDensity = Mathf.Lerp(fogFrom, 0.02f, k);
+            }));
+
+            // Her upper body hinges at the spine; the pivot carries that turn (identity = lying down).
+            mom.WakeUp();
+            _momPivot = new GameObject("Mom Upper Body (sitting up)").transform;
+            _momPivot.SetParent(mom.transform.parent, true);
+            _momPivot.SetPositionAndRotation(mom.Spine.position, Quaternion.identity);
+
+            yield return new WaitForSecondsRealtime(0.5f);
+
+            // A little stir and a blink, then she sits up, opens her eyes and smiles.
+            yield return Lerp(0.6f, k =>
+            {
+                _momPivot.rotation = Quaternion.AngleAxis(Mathf.Sin(k * Mathf.PI * 2f) * 4f, Vector3.forward);
+                mom.SetEyes(Mathf.Sin(k * Mathf.PI) * 0.35f);
+                PoseMom(eye.transform.position, k * 0.3f);
+            });
+            bool smiled = false;
+            yield return Lerp(sitUpSeconds, k =>
+            {
+                float e = Mathf.SmoothStep(0f, 1f, k);
+                _momPivot.rotation = Quaternion.AngleAxis(sitUpAngle * e, Vector3.right);
+                mom.FoldCovers(e);
+                mom.SetEyes(Mathf.InverseLerp(0.2f, 0.6f, k));
+                if (!smiled && k > 0.6f) { smiled = true; mom.Smile(); }
+                PoseMom(eye.transform.position, 0.3f + 0.5f * e);
+            });
+
+            // She turns toward the baby.
+            Vector3 toBaby = Vector3.ProjectOnPlane(eye.transform.position - _momPivot.position, Vector3.up);
+            float yaw = Mathf.Clamp(Vector3.SignedAngle(Vector3.forward, toBaby, Vector3.up), -60f, 60f);
+            Quaternion sitting = Quaternion.AngleAxis(sitUpAngle, Vector3.right);
+            yield return Lerp(0.8f, k =>
+            {
+                _momPivot.rotation = Quaternion.AngleAxis(Mathf.SmoothStep(0f, yaw, k), Vector3.up) * sitting;
+                PoseMom(eye.transform.position, 0.8f + 0.2f * k);
+            });
+            _momPose = _momPivot.rotation;
+
+            // Arms reach out, then she lifts the baby up to her chest.
+            var rig = player.transform;
+            var controller = rig.GetComponent<CharacterController>();
+            if (controller) controller.enabled = false;
+
+            Vector3 front = Vector3.ProjectOnPlane(_momPivot.forward, Vector3.up).normalized;
+            Vector3 startEye = eye.transform.position;
+            Vector3 endEye = mom.Chest.position + front * HoldForward + Vector3.up * HoldUp;
+            Vector3 peak = Vector3.Lerp(startEye, endEye, 0.5f) + Vector3.up * 0.25f;
+            Quaternion startRot = rig.rotation;
+            Vector3 faceMom = Vector3.ProjectOnPlane(mom.Head.position - endEye, Vector3.up);
+            Quaternion endRot = Quaternion.LookRotation(faceMom.sqrMagnitude > 0.001f ? faceMom : rig.forward, Vector3.up);
+
+            // reach
+            yield return Lerp(0.7f, k => PoseMom(startEye, 1f, startEye + Vector3.down * 0.15f, Mathf.SmoothStep(0f, 1f, k)));
+            // lift
+            yield return Lerp(liftSeconds, k =>
+            {
+                float e = k * k * (3f - 2f * k);
+                Vector3 a = Vector3.Lerp(startEye, peak, e), b = Vector3.Lerp(peak, endEye, e);
+                Vector3 eyeTarget = Vector3.Lerp(a, b, e);
+                rig.rotation = Quaternion.Slerp(startRot, endRot, e);
+                rig.position += eyeTarget - eye.transform.position;
+                PoseMom(eyeTarget, 1f, eyeTarget + Vector3.down * 0.15f, 1f);
+            });
+
+            _babyEyeLocal = _momPivot.InverseTransformPoint(eye.transform.position);
+            _babyYawOffset = rig.eulerAngles.y - _momPivot.eulerAngles.y;
+            _holding = true;
+            yield return new WaitForSecondsRealtime(0.3f);
+        }
+
+        // Applies Mom's upper-body turn, her gaze and (optionally) her hands on the baby.
+        void PoseMom(Vector3 lookAt, float lookWeight, Vector3 babyBody = default, float reach = 0f)
+        {
+            mom.SetUpperBody(_momPivot.rotation);
+            mom.LookAt(lookAt, lookWeight * 0.7f);
+            if (reach <= 0f) { mom.RestArms(); return; }
+            Vector3 side = Vector3.ProjectOnPlane(_momPivot.right, Vector3.up).normalized * 0.11f;
+            mom.Reach(babyBody - side, babyBody + side, reach);
+        }
+
+        // Gentle rocking while Mom holds the baby.
+        void RockBaby(float time)
+        {
+            if (!_momPivot || !mom) return;
+            _momPivot.rotation = Quaternion.AngleAxis(Mathf.Sin(time * 1.4f) * 5f, Vector3.up) * _momPose;
+            var rig = player.transform;
+            rig.rotation = Quaternion.Euler(0f, _momPivot.eulerAngles.y + _babyYawOffset, 0f);
+            Vector3 eyeTarget = _momPivot.TransformPoint(_babyEyeLocal);
+            rig.position += eyeTarget - eye.transform.position;
+            PoseMom(eyeTarget, 1f, eyeTarget + Vector3.down * 0.15f, 1f);
+        }
+
+        static IEnumerator Lerp(float seconds, System.Action<float> step)
+        {
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                step(t / seconds);
+                yield return null;
+            }
+            step(1f);
         }
 
         // Top of whatever the monster would be standing on at this spot (the floor, or the bed it climbs over).
@@ -369,9 +522,9 @@ namespace EscapeKitchen.World
             glow.raycastTarget = false;
 
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            title = MakeText(root.transform, "Title", titleText, font, 92, new Vector2(0.05f, 0.47f), new Vector2(0.95f, 0.67f));
+            title = MakeText(root.transform, "Title", titleText, font, 92, new Vector2(0.05f, 0.2f), new Vector2(0.95f, 0.38f));
             title.fontStyle = FontStyle.Bold;
-            hint = MakeText(root.transform, "Hint", hintText, font, 38, new Vector2(0.1f, 0.36f), new Vector2(0.9f, 0.45f));
+            hint = MakeText(root.transform, "Hint", hintText, font, 38, new Vector2(0.1f, 0.1f), new Vector2(0.9f, 0.19f));
             foreach (var t in new[] { title, hint })
             {
                 var outline = t.gameObject.AddComponent<Outline>();
