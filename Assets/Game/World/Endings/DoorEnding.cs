@@ -2,6 +2,7 @@ using System.Collections;
 using EscapeKitchen.Monster;
 using EscapeKitchen.Player;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -16,7 +17,9 @@ namespace EscapeKitchen.World
     /// music fades in and the room warms up a little. "You found Mom and Dad!" pops up and floats in the
     /// baby's view with the house still visible behind it, while little cheers drift up and fade.
     /// Clap (or wait) to play again.</item>
-    /// <item><b>Wrong Room</b>: the monster gets you there and then: Michelle's jumpscare, then a restart.</item>
+    /// <item><b>Wrong Room</b>: a long, silent beat in the dark room; then the monster, hiding behind the bed,
+    /// rises and rushes the baby: Michelle's jumpscare. The view turns see-through red with "Wrong room!".
+    /// Clap (or wait) to play again.</item>
     /// </list>
     /// Only one ending can happen per play.
     /// </summary>
@@ -56,8 +59,19 @@ namespace EscapeKitchen.World
         [SerializeField, Min(3f)] float restartAfterSeconds = 20f;
 
         [Header("Wrong Room")]
-        [Tooltip("A short beat of silence in the dark room before the monster appears, in seconds.")]
-        [SerializeField, Min(0f)] float scareDelay = 0.7f;
+        [Tooltip("Silence in the dark room before the monster appears, in seconds.")]
+        [SerializeField, Min(0f)] float scareDelay = 2.5f;
+        [Tooltip("Where the monster hides, out of sight (behind the bed). Empty = it just appears in the baby's face.")]
+        [SerializeField] Transform lurkSpot;
+        [Tooltip("Seconds for the monster to rise from its hiding place and rush the baby.")]
+        [SerializeField, Min(0.1f)] float rushSeconds = 1.1f;
+        [Tooltip("How high it leaps while rushing, in metres. It also always climbs over furniture in its path.")]
+        [SerializeField, Min(0f)] float leapHeight = 0.8f;
+        [SerializeField] string wrongMessage = "Wrong room!";
+        [SerializeField] string wrongSubMessage = "Clap to play again";
+        [Tooltip("See-through red over the view after the jumpscare.")]
+        [SerializeField] Color wrongTint = new Color(0.75f, 0.02f, 0.02f, 0.38f);
+        [SerializeField] Color wrongTextColor = new Color(1f, 0.88f, 0.85f, 1f);
 
         [Header("Testing")]
         [Tooltip("In the Editor: G plays the Found Parents ending, B plays the Wrong Room ending.")]
@@ -106,9 +120,82 @@ namespace EscapeKitchen.World
         IEnumerator WrongRoom()
         {
             if (player) player.enabled = false;
+            StopOtherMusic();
+
+            // Send the monster to its hiding place, crouched out of sight, and keep it still.
+            NavMeshAgent agent = null;
+            Vector3 hidden = Vector3.zero, risen = Vector3.zero;
+            if (monster && lurkSpot)
+            {
+                if (!monster.gameObject.activeInHierarchy) monster.gameObject.SetActive(true);
+                monster.enabled = false; // stops its chase (and its scream / red chase view)
+                if (monster.TryGetComponent<MonsterPatrol>(out var patrol)) patrol.enabled = false;
+                if (monster.TryGetComponent(out agent)) agent.enabled = false;
+                foreach (var a in monster.GetComponentsInChildren<AudioSource>()) a.Stop();
+                risen = lurkSpot.position;
+                hidden = risen + Vector3.down * 1.7f;
+                monster.transform.position = hidden;
+                Vector3 look = Vector3.ProjectOnPlane(player.transform.position - risen, Vector3.up);
+                if (look.sqrMagnitude > 0.01f) monster.transform.rotation = Quaternion.LookRotation(look);
+            }
+
             yield return new WaitForSecondsRealtime(scareDelay);
-            if (monster) monster.CatchPlayer();
-            else SceneManager.LoadScene(gameObject.scene.path);
+
+            // It rises from behind the bed and rushes the baby, climbing over whatever is in the way.
+            if (monster && lurkSpot)
+            {
+                Vector3 toBaby = Vector3.ProjectOnPlane(player.transform.position - risen, Vector3.up);
+                // stop short of the baby; the jumpscare takes it from there
+                Vector3 target = risen + toBaby - toBaby.normalized * Mathf.Min(0.9f, toBaby.magnitude * 0.5f);
+                float rise = rushSeconds * 0.4f;
+                for (float t = 0f; t < rushSeconds; t += Time.unscaledDeltaTime)
+                {
+                    float up = Mathf.SmoothStep(0f, 1f, t / rise);
+                    float rush = Mathf.Clamp01((t - rise) / (rushSeconds - rise));
+                    float along = rush * rush * (3f - 2f * rush);
+                    Vector3 p = Vector3.Lerp(risen, target, along);
+                    float y = Mathf.Lerp(hidden.y, risen.y, up);
+                    if (rush > 0f)
+                        y = Mathf.Max(y, SurfaceUnder(p, risen.y) + Mathf.Sin(rush * Mathf.PI) * leapHeight);
+                    monster.transform.position = new Vector3(p.x, y, p.z);
+                    yield return null;
+                }
+            }
+
+            if (monster)
+            {
+                monster.enabled = true;
+                monster.CatchPlayer(restartScene: false);
+                yield return new WaitForSecondsRealtime(1.25f);
+            }
+
+            // See-through red, "Wrong room!", clap to play again.
+            BuildScreen(out _, out var glow, out var title, out var hint, wrongMessage, wrongSubMessage, new Color(0.25f, 0f, 0f, 0.7f));
+            var titleRect = title.rectTransform;
+            Vector2 home = titleRect.anchoredPosition;
+            var clap = player ? player.GetComponent<ClapDetector>() : null;
+            if (clap) clap.onClap.AddListener(OnClap);
+            float start = Time.unscaledTime;
+            while (true)
+            {
+                float t = Time.unscaledTime - start;
+                float fade = Mathf.SmoothStep(0f, 1f, t / 0.6f);
+                glow.color = new Color(wrongTint.r, wrongTint.g, wrongTint.b, wrongTint.a * fade);
+
+                float pop = Mathf.Clamp01((t - 0.2f) / 0.35f);
+                titleRect.localScale = Vector3.one * Mathf.Lerp(1.6f, 1f, Mathf.SmoothStep(0f, 1f, pop));
+                float shake = Mathf.Max(0f, 1f - t / 1.2f) * 14f;
+                titleRect.anchoredPosition = home + new Vector2(Mathf.Sin(t * 61f) * shake, Mathf.Sin(t * 47f) * shake * 0.5f);
+                title.color = new Color(wrongTextColor.r, wrongTextColor.g, wrongTextColor.b, pop);
+                if (t > 2f) hint.color = new Color(wrongTextColor.r, wrongTextColor.g, wrongTextColor.b, Mathf.Clamp01(t - 2f) * (0.55f + 0.2f * Mathf.Sin(t * 3f)));
+
+                bool done = t > 2f && (_clapped || t > restartAfterSeconds
+                    || (Application.isEditor && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame));
+                if (done) break;
+                yield return null;
+            }
+            if (clap) clap.onClap.RemoveListener(OnClap);
+            SceneManager.LoadScene(gameObject.scene.path);
         }
 
         IEnumerator FoundParents()
@@ -124,7 +211,8 @@ namespace EscapeKitchen.World
             music.volume = 0f;
             if (happyMusic) music.Play();
 
-            BuildScreen(out var root, out var glow, out var title, out var hint);
+            BuildScreen(out var root, out var glow, out var title, out var hint, message, subMessage, new Color(0.3f, 0.15f, 0.05f, 0.6f));
+            title.rectTransform.localScale = Vector3.zero;
             var font = title.font;
             var overlay = title.material;
             var pictureShader = Resources.Load<Shader>("EndingOverlayPicture");
@@ -239,6 +327,20 @@ namespace EscapeKitchen.World
             Destroy(image.gameObject);
         }
 
+        // Top of whatever the monster would be standing on at this spot (the floor, or the bed it climbs over).
+        float SurfaceUnder(Vector3 at, float floorY)
+        {
+            float top = floorY;
+            foreach (var hit in Physics.RaycastAll(new Vector3(at.x, floorY + 2.5f, at.z), Vector3.down, 3f,
+                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (monster && hit.collider.transform.IsChildOf(monster.transform)) continue;
+                if (player && hit.collider.transform.IsChildOf(player.transform)) continue;
+                if (hit.point.y < floorY + 1.4f) top = Mathf.Max(top, hit.point.y);
+            }
+            return top;
+        }
+
         void OnClap() => _clapped = true;
 
         static void StopOtherMusic()
@@ -248,7 +350,7 @@ namespace EscapeKitchen.World
                     source.Stop();
         }
 
-        void BuildScreen(out GameObject root, out RawImage glow, out Text title, out Text hint)
+        void BuildScreen(out GameObject root, out RawImage glow, out Text title, out Text hint, string titleText, string hintText, Color outlineColor)
         {
             root = new GameObject("Ending Screen", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             var canvas = root.GetComponent<Canvas>();
@@ -267,14 +369,13 @@ namespace EscapeKitchen.World
             glow.raycastTarget = false;
 
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            title = MakeText(root.transform, "Title", message, font, 92, new Vector2(0.05f, 0.47f), new Vector2(0.95f, 0.67f));
+            title = MakeText(root.transform, "Title", titleText, font, 92, new Vector2(0.05f, 0.47f), new Vector2(0.95f, 0.67f));
             title.fontStyle = FontStyle.Bold;
-            title.rectTransform.localScale = Vector3.zero;
-            hint = MakeText(root.transform, "Hint", subMessage, font, 38, new Vector2(0.1f, 0.36f), new Vector2(0.9f, 0.45f));
+            hint = MakeText(root.transform, "Hint", hintText, font, 38, new Vector2(0.1f, 0.36f), new Vector2(0.9f, 0.45f));
             foreach (var t in new[] { title, hint })
             {
                 var outline = t.gameObject.AddComponent<Outline>();
-                outline.effectColor = new Color(0.3f, 0.15f, 0.05f, 0.6f);
+                outline.effectColor = outlineColor;
                 outline.effectDistance = new Vector2(3f, -3f);
             }
 

@@ -967,6 +967,37 @@ MonoBehaviour:
   happyMusic: {fileID: 8300000, guid: 71f33b199978c4634b9dda00858327cb, type: 3}
   scaryMusic: {fileID: 8300000, guid: e82b25614b8824d42aa1051b04555ef6, type: 3}
   poisonOrbPrefab: {fileID: 2644605060626296726, guid: 4873f04e5c5d697438e540646e327e94, type: 3}
+--- !u!1 &279840896
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 279840897}
+  m_Layer: 0
+  m_Name: Monster Lurk Spot (behind bed)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &279840897
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 279840896}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.7249994, y: -0.5699997, z: 1.3000011}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1123842962}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &292230254
 GameObject:
   m_ObjectHideFlags: 0
@@ -3206,7 +3237,8 @@ Transform:
   m_LocalPosition: {x: 15.075, y: 5.1, z: 21.9}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 279840897}
   m_Father: {fileID: 977734487}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1123842963
@@ -3246,7 +3278,14 @@ MonoBehaviour:
   roomAmbient: {r: 0.32, g: 0.27, b: 0.2, a: 1}
   fadeSeconds: 2.5
   restartAfterSeconds: 20
-  scareDelay: 0.7
+  scareDelay: 2.5
+  lurkSpot: {fileID: 279840897}
+  rushSeconds: 1.1
+  leapHeight: 0.8
+  wrongMessage: Wrong room!
+  wrongSubMessage: Clap to play again
+  wrongTint: {r: 0.75, g: 0.02, b: 0.02, a: 0.38}
+  wrongTextColor: {r: 1, g: 0.88, b: 0.85, a: 1}
   keyboardInEditor: 1
 --- !u!1 &1146849811
 GameObject:
@@ -4346,6 +4385,13 @@ MonoBehaviour:
   fadeSeconds: 2.5
   restartAfterSeconds: 20
   scareDelay: 0.7
+  lurkSpot: {fileID: 0}
+  rushSeconds: 1.1
+  leapHeight: 0.8
+  wrongMessage: Wrong room!
+  wrongSubMessage: Clap to play again
+  wrongTint: {r: 0.75, g: 0.02, b: 0.02, a: 0.38}
+  wrongTextColor: {r: 1, g: 0.88, b: 0.85, a: 1}
   keyboardInEditor: 1
 --- !u!4 &1671960373 stripped
 Transform:

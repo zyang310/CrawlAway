@@ -203,14 +203,15 @@ namespace EscapeKitchen.Monster
 
         /// <summary>
         /// Catch the player right now, wherever the monster is: the jumpscare, then the scene restarts.
-        /// Used by the wrong-door ending (<see cref="EscapeKitchen.World.DoorEnding"/>).
+        /// Used by the wrong-door ending (<see cref="EscapeKitchen.World.DoorEnding"/>), which passes
+        /// <paramref name="restartScene"/> = false to show its own message before restarting.
         /// </summary>
-        public void CatchPlayer()
+        public void CatchPlayer(bool restartScene = true)
         {
             if (caught) return;
             if (!gameObject.activeInHierarchy) gameObject.SetActive(true);
             stunned = false;
-            StartCoroutine(Jumpscare());
+            StartCoroutine(Jumpscare(restartScene));
         }
 
         void EndStun()
@@ -266,7 +267,7 @@ namespace EscapeKitchen.Monster
             shakeOffset = Vector3.zero;
         }
 
-        IEnumerator Jumpscare()
+        IEnumerator Jumpscare(bool restartScene = true)
         {
             caught = true;
             player.enabled = false;
@@ -292,7 +293,7 @@ namespace EscapeKitchen.Monster
             screamSource.Stop();
             screamSource.Play();
             yield return new WaitForSecondsRealtime(1.25f);
-            SceneManager.LoadScene(gameObject.scene.path);
+            if (restartScene) SceneManager.LoadScene(gameObject.scene.path);
         }
 
         void CreateVignette()
