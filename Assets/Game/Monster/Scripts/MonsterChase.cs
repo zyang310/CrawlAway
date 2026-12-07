@@ -201,6 +201,18 @@ namespace EscapeKitchen.Monster
             if (screamSource.isPlaying) screamSource.Pause();
         }
 
+        /// <summary>
+        /// Catch the player right now, wherever the monster is: the jumpscare, then the scene restarts.
+        /// Used by the wrong-door ending (<see cref="EscapeKitchen.World.DoorEnding"/>).
+        /// </summary>
+        public void CatchPlayer()
+        {
+            if (caught) return;
+            if (!gameObject.activeInHierarchy) gameObject.SetActive(true);
+            stunned = false;
+            StartCoroutine(Jumpscare());
+        }
+
         void EndStun()
         {
             stunned = false;
