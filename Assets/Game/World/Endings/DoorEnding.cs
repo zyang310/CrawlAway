@@ -63,6 +63,8 @@ namespace EscapeKitchen.World
         [SerializeField, Min(0.1f)] float sitUpSeconds = 1.6f;
         [Tooltip("How far Mom sits up from lying on her pillow, in degrees.")]
         [SerializeField, Range(30f, 85f)] float sitUpAngle = 55f;
+        [Tooltip("How far Mom turns to her right (toward the door side of the bed) to take the baby, in degrees. She always takes the baby on this side.")]
+        [SerializeField, Range(0f, 80f)] float turnToBaby = 55f;
         [Tooltip("Seconds to lift the baby. Keep it slow and smooth: moving someone's view in VR can be uncomfortable.")]
         [SerializeField, Min(0.5f)] float liftSeconds = 2.4f;
         [Tooltip("Restart by itself after this many seconds on the end screen.")]
@@ -405,9 +407,8 @@ namespace EscapeKitchen.World
                 PoseMom(eye.transform.position, 0.3f + 0.5f * e);
             });
 
-            // She turns toward the baby.
-            Vector3 toBaby = Vector3.ProjectOnPlane(eye.transform.position - _momPivot.position, Vector3.up);
-            float yaw = Mathf.Clamp(Vector3.SignedAngle(Vector3.forward, toBaby, Vector3.up), -60f, 60f);
+            // She turns to her right, toward the door side of the bed, where the baby comes in.
+            float yaw = turnToBaby;
             Quaternion sitting = Quaternion.AngleAxis(sitUpAngle, Vector3.right);
             yield return Lerp(0.8f, k =>
             {
