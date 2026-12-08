@@ -1,66 +1,94 @@
 # CrawlAway (Boss Baby Edition)
 
-A VR horror crawl-escape game built in Unity for **COMP 590: Virtual Reality and Game Development** (UNC Chapel Hill, Fall 2026).
+CrawlAway is a VR horror crawl-escape game. You play as a baby who wakes up in a dark house with a monster on the loose. You have to crawl, hide and throw toys to get past it, climb the stairs, and find your parents' room upstairs before the monster catches you.
 
-You play as a baby crawling through a house at floor level, trying to escape. Reach your parents' room for the good ending. Fail, and you get the bad ending.
+This is our COMP 590 final project. It grew out of our Assignment 6 escape-room prototype, [Escape House](https://github.com/meijoo/EscapeKitchen), and keeps its crawling movement and baby theme.
 
-## Team
+- **Team:** Zhi, Michelle, Hye-Rynn, Nithya
+- **Course:** COMP 590: Virtual Reality and Game Development (UNC Chapel Hill, Fall 2026)
+- **Engine:** Unity 6000.6.6f1 (URP) with the Meta XR SDK (Building Blocks)
+- **Platform:** Meta Quest 3, hand tracking (no controllers)
 
-- Zhi
-- Nithya
-- Michelle
-- Hye-Rynn Jeong
+## Links
 
-## Requirements
+- **Gameplay video (with narration):**
+- **Final report (GDD):** [Report/CrawlAway_GDD.pdf](Report/CrawlAway_GDD.pdf)
+- **Final presentation slides:**
 
-- **Unity 6000.5.9f1**. Use this exact version so scene and package files stay compatible.
-- **Meta XR SDK** (Building Blocks)
-- A Meta Quest headset, connected via Link or built to the device
+## Story and Goal
 
-## Getting Started
+The baby falls asleep in its crib. When it wakes up, the house has gone dark and a monster is wandering the halls. The baby's goal is to reach Mom and Dad, who are asleep upstairs.
 
-```bash
-git clone https://github.com/zyang310/CrawlAway.git
-cd CrawlAway
-```
+## How to Play
 
-1. Open the project folder in Unity Hub with version 6000.5.9f1.
-2. Let Unity import packages. The first import can take a while.
-3. Open the **House** scene.
-4. Connect your headset and press Play, or build to the device.
+A short tutorial in the start room teaches each action before the game begins.
 
-## Project Structure
-
-- **House scene**: the main level. Each teammate decorates and builds rooms here.
-- **Start room**: contains the crib nursery where the player begins.
-- **Parents' room**: the goal room that triggers the good ending.
-- **Upstairs common area**: connects the upstairs rooms.
+| Action | How |
+|---|---|
+| Start / continue | Pinch |
+| Crawl | Make a fist on the floor and pull it toward you. Open your hand between strokes, and alternate hands. |
+| Climb | Grab a climbable object (crib, chair, box, sofa) with both hands and pull down to lift yourself up |
+| Grab and throw | Pinch or close your fist on a toy, then release while moving your hand |
+| Light on / off | Clap your hands to toggle the baby's headlight |
+| Push | Push furniture and doors with an open hand, or crawl into them |
 
 ## Gameplay
 
-- **Viewpoint**: the camera sits at floor height, so the player crawls like a baby.
-- **Good ending**: reach the parents' room.
-- **Bad ending**: <!-- TODO: describe the trigger (Michelle) -->
-- **Controls / locomotion**: <!-- TODO: list controller inputs -->
+1. **Start room (nursery):** The tutorial teaches crawling, hiding, throwing and climbing. You climb into the crib and fall asleep.
+2. **Monster reveal:** You wake up in the dark ("What is that???"), and the monster appears. You need to find the stairs to get to Mommy.
+3. **Downstairs:** The monster patrols a fixed route and stops to look around. You can avoid it by hiding in open boxes or stun it by throwing toys.
+4. **Stairs:** Once you step onto the first stair, the monster locks on and chases you, and hiding no longer works.
+5. **Upstairs:** Two bedroom doors, and only one leads to your parents.
 
-## Collaboration Workflow
+### Win and Lose Conditions
 
-Each person works on their own branch and merges into `main` when their part is stable.
+- **Win (Found Parents):** You crawl into the parents' room. The baby cries, Mom wakes up, sits up and reaches for the baby, the scary music changes to happy music, and "You found Mom and Dad!" appears.
+- **Lose (Wrong Room):** You pick the wrong upstairs door. After a pause in the dark, the monster rises from behind the bed in a jumpscare and "Wrong room!" appears.
+- **Lose (Caught):** The monster catches you. A jumpscare plays and the level restarts.
 
-```bash
-git fetch --all --prune
-git checkout <your-branch>
-git pull
-git merge main        # bring in teammates' latest work
+After either ending, clap (or wait) to play again.
+
+### Why This Is a Game
+
+CrawlAway has a clear goal (reach your parents), rules (the monster sees you in the open, hiding breaks its line of sight, and once you're on the stairs it won't give up), challenge (stealth, timing and physical crawling), and outcomes you can win or lose. These match the definitions of games discussed in class.
+
+## How to Run
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/zyang310/CrawlAway.git
+   ```
+2. Open the project in Unity Hub with **Unity 6000.6.6f1**.
+3. Open the main scene, `Assets/House.unity`.
+4. Connect a Meta Quest 3 with hand tracking enabled. Press Play (via Link) or build to the headset.
+
+**Editor shortcuts for testing:** `C` claps and `T` stuns the monster.
+
+## Project Structure
+
+```
+Assets/
+├── House.unity                  Main game scene
+├── Game/
+│   ├── Player/                  Crawling, hands, clap detection, headlight, crib intro/tutorial
+│   ├── Interaction/             Grabbable, Climbable, Pushable, push-open doors
+│   ├── Monster/                 Patrol, chase, toy-hit stun
+│   ├── Stealth/                 Hiding spots, noise system, sound effects
+│   └── World/                   Endings (parents' room / wrong room), dark lighting
+├── Interior Objects (USE THIS)/ Furniture, toys, monster model, music
+└── Scenes/Sandbox/              Each team member's test scene
 ```
 
-Tips for working in Unity with Git:
+## Asset Libraries and Attribution
 
-- **Close Unity before pulling or merging.** Open scenes can overwrite incoming changes.
-- **Avoid editing the same scene at the same time.** Unity scene merges conflict easily, so coordinate before touching the House scene.
-- **Commit `.meta` files** together with the assets they belong to.
+- Free Wood Door Pack by Biostart: https://assetstore.unity.com/packages/3d/props/interior/free-wood-door-pack-280509
+- Casual Character Collection 3 by Hodaart (parent characters)
+- Stylized 3D Monster (monster model)
+- Rubber Duck, Teddy Bear, and Blocks and Ball (throwable toys)
+- Cardboard Box (Rigged) (hiding boxes)
+- Poison Orb (particle effects)
+- House Interior Stuff and Picture Frames (furniture and decor)
+- Happy Music, Scary Music, and Monster Sound Effect
+- Meta XR SDK (hand tracking and camera rig)
 
-## Credits
-
-- Built with the Meta XR SDK
-- Third-party assets: <!-- TODO: list free assets and their sources -->
+Thank you for playing!
