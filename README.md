@@ -13,7 +13,7 @@ This is our COMP 590 final project. It grew out of our Assignment 6 escape-room 
 
 - **Gameplay video (with narration):**
 - **Final report (GDD):** [Report/CrawlAway_GDD.pdf](Report/CrawlAway_GDD.pdf)
-- **Final presentation slides:**
+- **Final presentation slides:** https://canva.link/f04laxkr54r2gux
 
 ## Story and Goal
 
