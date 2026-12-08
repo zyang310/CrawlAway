@@ -85,12 +85,15 @@ mono_crash.*
 *.unitypackage
 *.unitypackage.meta
 *.app
+/Assets/StreamingAssets/RuntimeActionBindings.json*
 
 # Crashlytics generated file
 crashlytics-build.properties
 
 # TestRunner generated files
 InitTestScene*.unity*
+/Assets/Resources/PerformanceTestRunInfo.json*
+/Assets/Resources/PerformanceTestRunSettings.json*
 
 # Addressables default ignores, before user customizations
 /ServerData

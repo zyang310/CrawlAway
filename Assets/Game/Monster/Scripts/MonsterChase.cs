@@ -42,6 +42,8 @@ namespace EscapeKitchen.Monster
         bool caught;
         bool lockedOn;
         bool stunned;
+        GameObject stunEffectPrefab;
+        GameObject stunEffect;
         float stunnedUntil = float.NegativeInfinity;
         float slowedUntil = float.NegativeInfinity;
         float slowMultiplier = 1f;
@@ -75,13 +77,15 @@ namespace EscapeKitchen.Monster
         void Update()
         {
             ClearShake();
-            if (caught || !agent.isOnNavMesh || !player.isActiveAndEnabled) return;
+            if (caught) return;
 
             if (stunned)
             {
                 if (Time.time < stunnedUntil) return;
                 EndStun();
             }
+
+            if (!agent.isOnNavMesh || !player.isActiveAndEnabled) return;
 
             // Reaching the stairs: it comes for you from anywhere in the house, for good.
             if (!lockedOn && IsPlayerOnStairs())
@@ -198,6 +202,7 @@ namespace EscapeKitchen.Monster
                 agent.velocity = Vector3.zero;
             }
             patrol.PlayIdle();
+            ShowStunEffect();
             if (screamSource.isPlaying) screamSource.Pause();
         }
 
@@ -210,12 +215,47 @@ namespace EscapeKitchen.Monster
         {
             if (caught) return;
             if (!gameObject.activeInHierarchy) gameObject.SetActive(true);
+            ClearStunEffect();
             stunned = false;
             StartCoroutine(Jumpscare(restartScene));
         }
 
+        public void SetStunEffectPrefab(GameObject prefab) => stunEffectPrefab = prefab;
+
+        void ShowStunEffect()
+        {
+            if (!stunEffectPrefab || stunEffect) return;
+
+            stunEffect = Instantiate(stunEffectPrefab, transform);
+            stunEffect.name = "Monster Stun Orb";
+            stunEffect.transform.position = transform.position + Vector3.up * (agent.height * 0.85f);
+            stunEffect.transform.localScale *= 0.65f;
+
+            var tint = new MaterialPropertyBlock();
+            foreach (var particles in stunEffect.GetComponentsInChildren<ParticleSystemRenderer>())
+            {
+                particles.GetPropertyBlock(tint);
+                tint.SetColor("_Tint", particles.name == "Spore_Sparks" || particles.name == "Bubbles_Rising"
+                    ? new Color(0.10f, 1f, 0.46f)
+                    : new Color(0.08f, 0.75f, 1f));
+                particles.SetPropertyBlock(tint);
+            }
+
+            var light = stunEffect.GetComponentInChildren<Light>();
+            if (light)
+                light.color = new Color(0.12f, 0.88f, 0.75f);
+        }
+
+        void ClearStunEffect()
+        {
+            if (!stunEffect) return;
+            Destroy(stunEffect);
+            stunEffect = null;
+        }
+
         void EndStun()
         {
+            ClearStunEffect();
             stunned = false;
             if (chasing)
             {
@@ -270,7 +310,11 @@ namespace EscapeKitchen.Monster
         IEnumerator Jumpscare(bool restartScene = true)
         {
             caught = true;
+            chasing = false;
+            ClearShake();
+            if (overlay) overlay.SetActive(false);
             player.enabled = false;
+            patrol.enabled = false;
             agent.enabled = false;
             const float jumpscareScale = 1.5f;
             transform.localScale *= jumpscareScale;
@@ -278,19 +322,8 @@ namespace EscapeKitchen.Monster
             if (forward.sqrMagnitude < 0.01f) forward = player.transform.forward;
             transform.SetPositionAndRotation(eye.transform.position + forward * 0.75f,
                 Quaternion.LookRotation(-forward));
-            // Put the monster's face right in front of the baby's eyes (lining up the top of the model
-            // left the face well below eye level, because the antennae stick up above the head).
-            Transform head = FindHead();
-            if (head)
-                FaceTheBaby(head, forward);
-            else
-            {
-                float top = float.NegativeInfinity;
-                foreach (var renderer in GetComponentsInChildren<Renderer>())
-                    top = Mathf.Max(top, renderer.bounds.max.y);
-                if (!float.IsNegativeInfinity(top))
-                    transform.position += Vector3.up * (eye.transform.position.y + 0.25f - top);
-            }
+            Transform head = FindJumpscareHead();
+            FrameJumpscareHead(head, forward);
 
             var scareLight = new GameObject("Jumpscare Light").AddComponent<Light>();
             scareLight.transform.SetParent(eye.transform, false);
@@ -300,27 +333,37 @@ namespace EscapeKitchen.Monster
             scareLight.intensity = 4f;
             screamSource.Stop();
             screamSource.Play();
-            for (float t = 0f; t < 1.25f; t += Time.unscaledDeltaTime)
+            for (float elapsed = 0f; elapsed < 1.25f; elapsed += Time.unscaledDeltaTime)
             {
-                if (head) FaceTheBaby(head, forward); // keep the face at eye level while it animates
+                if (head) FrameJumpscareHead(head, forward);
                 yield return null;
             }
             if (restartScene) SceneManager.LoadScene(gameObject.scene.path);
         }
 
-        const float JumpscareFaceDistance = 0.55f; // metres from the baby's eyes to the monster's face
-
-        Transform FindHead()
+        Transform FindJumpscareHead()
         {
-            foreach (var t in GetComponentsInChildren<Transform>())
-                if (t.name.ToLowerInvariant().StartsWith("head")) return t;
+            foreach (var bone in GetComponentsInChildren<Transform>())
+                if (bone.name.StartsWith("head", System.StringComparison.OrdinalIgnoreCase))
+                    return bone;
             return null;
         }
 
-        void FaceTheBaby(Transform head, Vector3 forward)
+        void FrameJumpscareHead(Transform head, Vector3 forward)
         {
-            Vector3 target = eye.transform.position + forward * JumpscareFaceDistance;
-            transform.position += target - head.position;
+            Vector3 target = eye.transform.position + forward * 0.55f + Vector3.up * 0.04f;
+            if (head)
+            {
+                transform.position += target - head.position;
+                return;
+            }
+
+            // If the model has no head bone, align its upper body with the eye line.
+            float top = float.NegativeInfinity;
+            foreach (var renderer in GetComponentsInChildren<Renderer>())
+                top = Mathf.Max(top, renderer.bounds.max.y);
+            if (!float.IsNegativeInfinity(top))
+                transform.position += Vector3.up * (target.y + 0.25f - top);
         }
 
         void CreateVignette()
@@ -365,6 +408,7 @@ namespace EscapeKitchen.Monster
         void OnDisable()
         {
             ClearShake();
+            ClearStunEffect();
             if (overlay) overlay.SetActive(false);
             if (screamSource) screamSource.Stop();
         }

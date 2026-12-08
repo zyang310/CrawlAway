@@ -382,7 +382,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -825,7 +825,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -942,7 +942,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1102,7 +1102,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1383,7 +1383,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1505,7 +1505,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2361,7 +2361,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2548,7 +2548,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2751,7 +2751,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3024,7 +3024,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3146,10 +3146,21 @@ MonoBehaviour:
   warmUpRoom: 1
   roomAmbient: {r: 0.32, g: 0.27, b: 0.2, a: 1}
   fadeSeconds: 2.5
+  babyLine: 'Waaaaaaaaaa!
+
+    Mom, there''s a monster under my bed chasing me!'
+  momLine: Shhh... there's no monster.
+  babyCry: {fileID: 0}
+  momVoice: {fileID: 0}
+  babyLineColor: {r: 0.86, g: 0.93, b: 1, a: 1}
+  momLineColor: {r: 1, g: 0.9, b: 0.86, a: 1}
+  babyLineSeconds: 2.8
+  momLineSeconds: 2.8
   momPicksUpBaby: 1
   mom: {fileID: 0}
   sitUpSeconds: 1.6
   sitUpAngle: 65
+  turnToBaby: 55
   liftSeconds: 2.4
   restartAfterSeconds: 20
   scareDelay: 2.5
@@ -3256,7 +3267,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3556,7 +3567,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3673,7 +3684,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3930,10 +3941,21 @@ MonoBehaviour:
   warmUpRoom: 1
   roomAmbient: {r: 0.3, g: 0.3, b: 0.32, a: 1}
   fadeSeconds: 2.5
+  babyLine: 'Waaaaaaaaaa!
+
+    Mom, there''s a monster under my bed chasing me!'
+  momLine: Shhh... there's no monster.
+  babyCry: {fileID: 0}
+  momVoice: {fileID: 0}
+  babyLineColor: {r: 0.86, g: 0.93, b: 1, a: 1}
+  momLineColor: {r: 1, g: 0.9, b: 0.86, a: 1}
+  babyLineSeconds: 2.8
+  momLineSeconds: 2.8
   momPicksUpBaby: 1
   mom: {fileID: 47628003}
   sitUpSeconds: 1.6
   sitUpAngle: 55
+  turnToBaby: 55
   liftSeconds: 2.4
   restartAfterSeconds: 20
   scareDelay: 0.7
@@ -4009,7 +4031,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4345,7 +4367,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4490,7 +4512,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0dabaf1f73698dd499b60046fcf57967, type: 2}
+  - {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4873,6 +4895,18 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 212258403434049707, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
+    - target: {fileID: 287505812876832239, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f6ceccc5649444e68a3d274c30f6ce7e, type: 2}
+    - target: {fileID: 1305059807351477054, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
     - target: {fileID: 1522197119575096397, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -4885,6 +4919,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: TwotierHouseClimbable
       objectReference: {fileID: 0}
+    - target: {fileID: 5238327660124803719, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: ac19d37726de02a4dba23ee3f1b78e4f, type: 2}
     - target: {fileID: 5566487953011279269, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -4937,6 +4975,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7596833423288020802, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f6ceccc5649444e68a3d274c30f6ce7e, type: 2}
     - target: {fileID: 7833277905977814709, guid: ac7297a772bcd45009fa3b02b099df35, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 

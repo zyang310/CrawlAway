@@ -155,7 +155,6 @@ namespace EscapeKitchen.World
         IEnumerator WrongRoom()
         {
             if (player) player.enabled = false;
-            StopOtherMusic();
 
             // Send the monster to its hiding place, crouched out of sight, and keep it still.
             NavMeshAgent agent = null;
@@ -595,9 +594,11 @@ namespace EscapeKitchen.World
             glow.raycastTarget = false;
 
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            title = MakeText(root.transform, "Title", titleText, font, 92, new Vector2(0.05f, 0.76f), new Vector2(0.95f, 0.9f));
+            title = MakeText(root.transform, "Title", titleText, font, 92,
+                new Vector2(0.05f, 0.53f), new Vector2(0.95f, 0.67f));
             title.fontStyle = FontStyle.Bold;
-            hint = MakeText(root.transform, "Hint", hintText, font, 38, new Vector2(0.1f, 0.69f), new Vector2(0.9f, 0.76f));
+            hint = MakeText(root.transform, "Hint", hintText, font, 38,
+                new Vector2(0.1f, 0.46f), new Vector2(0.9f, 0.53f));
             foreach (var t in new[] { title, hint })
             {
                 var outline = t.gameObject.AddComponent<Outline>();
