@@ -55,6 +55,20 @@ namespace EscapeKitchen.World
         [SerializeField] bool warmUpRoom = true;
         [SerializeField] Color roomAmbient = new Color(0.3f, 0.3f, 0.32f, 1f);
         [SerializeField, Min(0.1f)] float fadeSeconds = 2.5f;
+        [Header("Found Parents: what they say")]
+        [Tooltip("The baby's cry when it reaches the parents' room. It wakes Mom up.")]
+        [SerializeField, TextArea] string babyLine = "Waaaaaaaaaa!\nMom, there's a monster under my bed chasing me!";
+        [Tooltip("What Mom says once she's holding the baby, before the celebration.")]
+        [SerializeField, TextArea] string momLine = "Shhh... there's no monster.";
+        [Tooltip("Optional crying sound for the baby's line.")]
+        [SerializeField] AudioClip babyCry;
+        [Tooltip("Optional voice/shush sound for Mom's line.")]
+        [SerializeField] AudioClip momVoice;
+        [SerializeField] Color babyLineColor = new Color(0.86f, 0.93f, 1f, 1f);
+        [SerializeField] Color momLineColor = new Color(1f, 0.9f, 0.86f, 1f);
+        [SerializeField, Min(0.5f)] float babyLineSeconds = 2.8f;
+        [SerializeField, Min(0.5f)] float momLineSeconds = 2.8f;
+
         [Header("Found Parents: Mom picks up the baby")]
         [Tooltip("Mom wakes up, sits up and lifts the baby before the words appear.")]
         [SerializeField] bool momPicksUpBaby = true;
@@ -382,6 +396,10 @@ namespace EscapeKitchen.World
             }));
 
             // Her upper body hinges at the spine; the pivot carries that turn (identity = lying down).
+            // The baby bursts into tears; that's what wakes Mom.
+            if (!string.IsNullOrEmpty(babyLine))
+                yield return Say(babyLine, babyLineColor, babyLineSeconds, babyCry, crying: true, null);
+
             mom.WakeUp();
             _momPivot = new GameObject("Mom Upper Body (sitting up)").transform;
             _momPivot.SetParent(mom.transform.parent, true);
@@ -447,6 +465,60 @@ namespace EscapeKitchen.World
             _babyYawOffset = rig.eulerAngles.y - _momPivot.eulerAngles.y;
             _holding = true;
             yield return new WaitForSecondsRealtime(0.3f);
+
+            // She rocks the baby and calms it down before the celebration.
+            if (!string.IsNullOrEmpty(momLine))
+                yield return Say("Mom: " + momLine, momLineColor, momLineSeconds, momVoice, crying: false, () => RockBaby(Time.unscaledTime));
+        }
+
+        // A spoken line, shown as a caption in the baby's view. Crying lines shake a little.
+        IEnumerator Say(string line, Color color, float seconds, AudioClip clip, bool crying, System.Action eachFrame)
+        {
+            var root = new GameObject("Dialogue", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            var canvas = root.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = eye;
+            canvas.planeDistance = 0.6f;
+            canvas.sortingOrder = 101;
+            var scaler = root.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var text = MakeText(root.transform, "Line", "", font, 50, new Vector2(0.05f, 0.66f), new Vector2(0.95f, 0.9f));
+            text.supportRichText = true;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.lineSpacing = 1.1f;
+            // First line big (the cry), the rest normal size.
+            int br = line.IndexOf('\n');
+            text.text = br > 0 ? "<size=86><b>" + line.Substring(0, br) + "</b></size>\n" + line.Substring(br + 1) : line;
+            if (br < 0) text.fontSize = 68; // a single short line (Mom's) reads bigger
+            var outline = text.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0f, 0f, 0f, 0.65f);
+            outline.effectDistance = new Vector2(3f, -3f);
+            var shader = Resources.Load<Shader>("CribIntroOverlay");
+            if (shader) text.material = new Material(shader);
+
+            AudioSource voice = null;
+            if (clip)
+            {
+                voice = root.AddComponent<AudioSource>();
+                voice.spatialBlend = 0f;
+                voice.PlayOneShot(clip);
+            }
+
+            var rect = text.rectTransform;
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                float a = Mathf.Min(Mathf.Clamp01(t / 0.25f), Mathf.Clamp01((seconds - t) / 0.35f));
+                text.color = new Color(color.r, color.g, color.b, a);
+                rect.anchoredPosition = crying
+                    ? new Vector2(Mathf.Sin(t * 43f) * 5f, Mathf.Sin(t * 31f) * 3f)
+                    : new Vector2(0f, Mathf.Sin(t * 2f) * 4f);
+                eachFrame?.Invoke();
+                yield return null;
+            }
+            Destroy(root);
         }
 
         // Applies Mom's upper-body turn, her gaze and (optionally) her hands on the baby.
