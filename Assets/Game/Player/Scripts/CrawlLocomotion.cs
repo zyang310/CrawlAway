@@ -167,6 +167,9 @@ namespace EscapeKitchen.Player
 
         public CharacterController Body => _body ? _body : (_body = GetComponent<CharacterController>());
         public Vector3 Velocity => _velocity;
+        public bool MovementLocked { get; set; }
+        public PlayerHand LeftHand => leftHand;
+        public PlayerHand RightHand => rightHand;
         public bool IsCrawling => _left.planted || _right.planted;
         public bool IsClimbing => (_left.planted && _left.climbing) || (_right.planted && _right.climbing);
         public float FloorY => transform.position.y;
@@ -219,6 +222,7 @@ namespace EscapeKitchen.Player
 
             UpdateHeight(dt);
             SyncBodyToHead();
+            if (MovementLocked) return;
             if (Body.isGrounded && !IsClimbing) _lastGroundY = FloorY;
 
             UpdateHand(leftHand, _left, dt);
