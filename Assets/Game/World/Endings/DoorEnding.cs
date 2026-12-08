@@ -298,7 +298,7 @@ namespace EscapeKitchen.World
             string word = cheers[Random.Range(0, cheers.Length)];
             // Keep clear of the middle band where the main message sits.
             float x = Random.value < 0.5f ? Random.Range(0.08f, 0.32f) : Random.Range(0.68f, 0.92f);
-            float y = Random.Range(0.42f, 0.62f);
+            float y = Random.Range(0.5f, 0.7f);
             var text = MakeText(parent, "Cheer", word, font, Random.Range(36, 56), new Vector2(x - 0.1f, y), new Vector2(x + 0.1f, y + 0.08f));
             if (overlay) text.material = overlay;
             var shadow = text.gameObject.AddComponent<Outline>();
@@ -324,7 +324,7 @@ namespace EscapeKitchen.World
             var picture = toyPictures[Random.Range(0, toyPictures.Length)];
             if (!picture) yield break;
             float x = Random.value < 0.5f ? Random.Range(0.06f, 0.3f) : Random.Range(0.7f, 0.94f);
-            float y = Random.Range(0.4f, 0.6f);
+            float y = Random.Range(0.46f, 0.66f);
             var image = new GameObject("Toy", typeof(RectTransform)).AddComponent<RawImage>();
             image.transform.SetParent(parent, false);
             image.texture = picture;
@@ -523,9 +523,9 @@ namespace EscapeKitchen.World
             glow.raycastTarget = false;
 
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            title = MakeText(root.transform, "Title", titleText, font, 92, new Vector2(0.05f, 0.2f), new Vector2(0.95f, 0.38f));
+            title = MakeText(root.transform, "Title", titleText, font, 92, new Vector2(0.05f, 0.56f), new Vector2(0.95f, 0.72f));
             title.fontStyle = FontStyle.Bold;
-            hint = MakeText(root.transform, "Hint", hintText, font, 38, new Vector2(0.1f, 0.1f), new Vector2(0.9f, 0.19f));
+            hint = MakeText(root.transform, "Hint", hintText, font, 38, new Vector2(0.1f, 0.47f), new Vector2(0.9f, 0.55f));
             foreach (var t in new[] { title, hint })
             {
                 var outline = t.gameObject.AddComponent<Outline>();
