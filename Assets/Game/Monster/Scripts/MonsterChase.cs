@@ -278,11 +278,19 @@ namespace EscapeKitchen.Monster
             if (forward.sqrMagnitude < 0.01f) forward = player.transform.forward;
             transform.SetPositionAndRotation(eye.transform.position + forward * 0.75f,
                 Quaternion.LookRotation(-forward));
-            float top = float.NegativeInfinity;
-            foreach (var renderer in GetComponentsInChildren<Renderer>())
-                top = Mathf.Max(top, renderer.bounds.max.y);
-            if (!float.IsNegativeInfinity(top))
-                transform.position += Vector3.up * (eye.transform.position.y + 0.25f - top);
+            // Put the monster's face right in front of the baby's eyes (lining up the top of the model
+            // left the face well below eye level, because the antennae stick up above the head).
+            Transform head = FindHead();
+            if (head)
+                FaceTheBaby(head, forward);
+            else
+            {
+                float top = float.NegativeInfinity;
+                foreach (var renderer in GetComponentsInChildren<Renderer>())
+                    top = Mathf.Max(top, renderer.bounds.max.y);
+                if (!float.IsNegativeInfinity(top))
+                    transform.position += Vector3.up * (eye.transform.position.y + 0.25f - top);
+            }
 
             var scareLight = new GameObject("Jumpscare Light").AddComponent<Light>();
             scareLight.transform.SetParent(eye.transform, false);
@@ -292,8 +300,27 @@ namespace EscapeKitchen.Monster
             scareLight.intensity = 4f;
             screamSource.Stop();
             screamSource.Play();
-            yield return new WaitForSecondsRealtime(1.25f);
+            for (float t = 0f; t < 1.25f; t += Time.unscaledDeltaTime)
+            {
+                if (head) FaceTheBaby(head, forward); // keep the face at eye level while it animates
+                yield return null;
+            }
             if (restartScene) SceneManager.LoadScene(gameObject.scene.path);
+        }
+
+        const float JumpscareFaceDistance = 0.55f; // metres from the baby's eyes to the monster's face
+
+        Transform FindHead()
+        {
+            foreach (var t in GetComponentsInChildren<Transform>())
+                if (t.name.ToLowerInvariant().StartsWith("head")) return t;
+            return null;
+        }
+
+        void FaceTheBaby(Transform head, Vector3 forward)
+        {
+            Vector3 target = eye.transform.position + forward * JumpscareFaceDistance;
+            transform.position += target - head.position;
         }
 
         void CreateVignette()

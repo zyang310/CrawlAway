@@ -523,9 +523,9 @@ namespace EscapeKitchen.World
             glow.raycastTarget = false;
 
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            title = MakeText(root.transform, "Title", titleText, font, 92, new Vector2(0.05f, 0.56f), new Vector2(0.95f, 0.72f));
+            title = MakeText(root.transform, "Title", titleText, font, 92, new Vector2(0.05f, 0.76f), new Vector2(0.95f, 0.9f));
             title.fontStyle = FontStyle.Bold;
-            hint = MakeText(root.transform, "Hint", hintText, font, 38, new Vector2(0.1f, 0.47f), new Vector2(0.9f, 0.55f));
+            hint = MakeText(root.transform, "Hint", hintText, font, 38, new Vector2(0.1f, 0.69f), new Vector2(0.9f, 0.76f));
             foreach (var t in new[] { title, hint })
             {
                 var outline = t.gameObject.AddComponent<Outline>();
