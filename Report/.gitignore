@@ -1,0 +1,4 @@
+# LaTeX build output (the published PDF is CrawlAway_GDD.pdf at the repo root)
+*.aux
+*.out
+/CrawlAway_GDD.pdf

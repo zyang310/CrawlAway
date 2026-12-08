@@ -1,0 +1,323 @@
+% CrawlAway: Game Design Document (COMP 590 VR final project report)
+% Build: pdflatex CrawlAway_GDD.tex (run twice for references)
+% Screenshots: drop PNGs into figures/ with the names used in \shot{...} below;
+% until then a grey placeholder box is drawn in their place.
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[margin=0.62in,columnsep=0.24in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
+\usepackage[font=small,labelfont=bf,skip=3pt]{caption}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!60!black]{hyperref}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{0.5em}{}
+\titlespacing*{\section}{0pt}{7pt plus 2pt}{3pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{5pt plus 1pt}{2pt}
+\setlist{nosep,leftmargin=1.1em}
+\setlength{\parskip}{2pt}
+\setlength{\textfloatsep}{8pt plus 2pt}
+\setlength{\floatsep}{6pt plus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt}
+
+\definecolor{night}{HTML}{1F2433}
+\definecolor{ember}{HTML}{C0392B}
+\definecolor{warm}{HTML}{E9B44C}
+\definecolor{calm}{HTML}{3C8D6E}
+\newcommand{\todo}[1]{\textcolor{ember}{\textbf{[TODO: #1]}}}
+
+% Screenshot or placeholder: \shot{file.png}{what it should show}
+\newcommand{\shot}[2]{%
+  \IfFileExists{figures/#1}%
+    {\includegraphics[width=\linewidth,height=0.62\linewidth,keepaspectratio]{figures/#1}}%
+    {\fcolorbox{gray!60}{gray!10}{\parbox[c][0.52\linewidth][c]{0.93\linewidth}{\centering\scriptsize\color{gray!80!black}%
+      Screenshot: #2\\[2pt]\texttt{figures/\detokenize{#1}}}}}}
+
+\title{\vspace{-1.6em}\textbf{CrawlAway}\\[2pt]\large Game Design Document --- COMP 590 VR Final Project}
+\author{Zhi Hang Yang \and Hye-Rynn Jeong \and Michelle Jon \and Nithya Indlamuri}
+\date{\small December 2026\quad$\cdot$\quad
+  Repository: \url{https://github.com/zyang310/CrawlAway}\quad$\cdot$\quad
+  Video: \url{https://www.youtube.com/watch?v=3ZB0zNDKg7c}\vspace{-0.8em}}
+
+\begin{document}
+\maketitle
+
+% ---------------------------------------------------------------- Figure 1
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}[t]{0.43\textwidth}\shot{intro_crib.png}{lit nursery}\caption{The tutorial: a blue glow marks a hiding box}\end{subfigure}\hspace{0.03\textwidth}
+  \begin{subfigure}[t]{0.43\textwidth}\shot{headlight.png}{dark room, headlight}\caption{Lights out: clap to turn on the headlight}\end{subfigure}\\[4pt]
+  \begin{subfigure}[t]{0.43\textwidth}\shot{monster_chase.png}{monster chasing}\caption{The monster chases you (red edges)}\end{subfigure}\hspace{0.03\textwidth}
+  \begin{subfigure}[t]{0.43\textwidth}\shot{good_ending.png}{good ending}\caption{You win: Mom wakes up}\end{subfigure}
+  \caption{CrawlAway seen at a crawling baby's eye height (0.4\,m). Screenshots taken in Unity; dark scenes are brightened for print.}
+  \label{fig:shots}
+\end{figure*}
+
+\section{Executive Summary}
+\textbf{Concept.} CrawlAway is a VR horror game for Meta Quest where you play as a baby. A monster
+appears in the house at night, and you have to crawl to your parents' bedroom before it catches you.
+There are no controllers: you use your bare hands to crawl, climb, grab toys and hide.
+
+\textbf{Genre and look.} First-person horror with some stealth. The setting is a normal family
+home at night. Everything is huge because you are tiny, and the only light is a small headlight you
+turn on by clapping. We wanted players to feel small and scared, then relieved at the end.
+
+\textbf{Audience.} Teens and adults who like short horror games (about 10--15 minutes), and VR players
+curious about hand tracking. You can play sitting down, because the game always puts your eyes at
+crawling height.
+
+\textbf{Story.} The baby is put to bed. Then a green light glows under the crib, the screen shakes,
+and the baby thinks ``What is that???'' and ``I need to find Mommy. She's upstairs.'' Once the
+monster appears: ``WAAAH THERE'S A MONSTER BEHIND ME. FIND THE STAIRS.'' The baby avoids the
+monster, climbs the stairs and picks a door. In the right room, Mom wakes up and says
+``Shhh\ldots\ there's no monster.''
+
+\textbf{Scope.} One level: a two-floor house with 15 furnished rooms, one monster, an intro and two
+endings. Built in Unity~6 (URP) with the Meta XR SDK.
+
+\section{Gameplay}
+\textbf{Goal.} Reach Mom and Dad's bedroom upstairs without getting caught. The game flows as
+follows (Fig.~\ref{fig:flow}):
+\begin{enumerate}
+  \item \emph{Tutorial.} You start in a bright nursery with soft music. Pinch \textsc{start}, then
+    read three short cards on crawling, hiding in boxes (a blue glow marks one) and throwing toys.
+    Finally you climb into the crib to sleep, practising while nothing is dangerous yet.
+  \item \emph{Lights out.} The house goes dark, the music turns scary and you are told to find
+    Mom upstairs and to clap for your light. When you leave the nursery, the monster appears.
+  \item \emph{Downstairs.} The monster walks a fixed route around the ground floor. You sneak past
+    it, turn your headlight on and off, and hide under beds, behind curtains or in boxes.
+  \item \emph{Stairs.} Once you climb the stairs, the monster chases you no matter where you are.
+    Throwing a toy at it stuns it for a moment.
+  \item \emph{Two doors.} Upstairs you must push open one of two bedroom doors.
+\end{enumerate}
+
+\textbf{Win and lose.} You \emph{win} by entering the parents' room: Mom wakes up, picks you up and
+``You found Mom and Dad!'' appears. You \emph{lose} if the monster catches you (a jumpscare) or if you
+pick the wrong door (the monster jumps out from behind the bed). Clap to play again.
+
+\textbf{Level design.} Each team member furnished a few rooms of the house. Everything was placed with
+a baby's size in mind, so there are gaps to crawl under, furniture to climb, plenty of places to hide
+and toy blocks and balls in most rooms to throw.
+
+% ---------------------------------------------------------------- Figure 2: flow
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  st/.style={draw, rounded corners=2pt, align=center, minimum height=7mm, text width=19mm, inner sep=2pt, fill=night!6},
+  bad/.style={st, fill=ember!15, draw=ember},
+  good/.style={st, fill=calm!15, draw=calm},
+  ar/.style={-{Stealth[length=1.6mm]}, semithick}]
+  \node[st]   (intro)  at (1.05, 0)    {Pinch START,\\tutorial, crib};
+  \node[st]   (turn)   at (4.6, 0)    {Lights out\\orb, find Mom};
+  \node[st]   (chase)  at (1.05,-1.25) {Chase\\(enraged)};
+  \node[st]   (sneak)  at (4.6,-1.25) {Sneak \& hide\\downstairs};
+  \node[bad]  (caught) at (1.05,-2.5)  {Caught\\\textbf{jumpscare}};
+  \node[st]   (stairs) at (4.6,-2.5)  {Stairs:\\locked-on chase};
+  \node[bad]  (wrong)  at (1.05,-3.75) {Wrong room\\\textbf{LOSE}};
+  \node[st]   (doors)  at (4.6,-3.75) {Choose one of\\two doors};
+  \node[good] (win)    at (7.55,-3.75) {Parents' room\\\textbf{WIN}};
+  \draw[ar] (intro) -- (turn);
+  \draw[ar] (turn) -- (sneak);
+  \draw[ar] ([yshift=1.2mm]sneak.west) -- node[above, font=\tiny]{$<$4\,m} ([yshift=1.2mm]chase.east);
+  \draw[ar] ([yshift=-1.2mm]chase.east) -- node[below, font=\tiny]{hide / $>$7\,m} ([yshift=-1.2mm]sneak.west);
+  \draw[ar] (sneak) -- (stairs);
+  \draw[ar] (stairs) -- (doors);
+  \draw[ar] (doors) -- (win);
+  \draw[ar] (doors) -- (wrong);
+  \draw[ar] (chase) -- (caught);
+  \draw[ar] (stairs) -- (caught);
+  \draw[ar, dashed, gray] (wrong.west) -- ++(-0.25,0) |- (intro.west);
+  \draw[dashed, gray] (caught.west) -- ++(-0.25,0);
+  \draw[ar, dashed, gray] (win.north) -- (7.55,0.65) -- node[above, font=\tiny]{clap to play again} (1.05,0.65) -- (intro.north);
+\end{tikzpicture}
+\caption{Game flow. The monster spots you within 4\,m and gives up past 7\,m. Every ending restarts from the nursery (dashed).}
+\label{fig:flow}
+\end{figure}
+
+\section{Mechanics}
+All of the game code is our own C\# (about 4{,}500 lines), built on Meta's hand tracking, Unity
+physics and Unity's navigation system.
+
+\textbf{Crawling.} Make a fist near the floor to grab it, then pull your hand toward you. Your hand
+stays put and your body moves forward, just like pulling yourself along (Fig.~\ref{fig:controls}).
+Alternate hands to keep going. Opening your hand stops you right away, with no sliding. We smooth the
+hand data so tracking glitches do not throw the player around.
+
+\textbf{Crawl height.} The camera always keeps your eyes 0.4\,m above the floor, whether you are
+standing, sitting or kneeling in real life.
+
+\textbf{Climbing.} Grab furniture such as the crib, a chair or the stairs and pull down to lift
+yourself up. Let go in the air and you fall.
+
+\textbf{Grabbing, throwing and pushing.} Close your hand on a toy to pick it up. Let go while
+moving your arm to throw it. An open hand pushes doors, toys and furniture.
+
+\textbf{Headlight.} Clapping turns a small light on your forehead on or off. The rest of the house is
+kept almost completely dark.
+
+\textbf{Hiding.} Hiding spots are marked under beds, behind curtains and inside boxes. You are only
+hidden when your whole body is inside.
+
+\textbf{Monster.} Instead of complex AI, the monster follows a fixed route so players can learn it.
+If you come within 4\,m and are not hidden, it gets angry: it runs at you, screams, and the screen
+edges turn red. It gives up if you hide or get 7\,m away. After you reach the stairs it never gives
+up. A thrown toy stuns it for a few seconds, and a glowing orb spins over its head while it is stunned.
+
+\textbf{Endings.} Each upstairs bedroom has a trigger behind its door. In the good ending, our code
+animates Mom waking up, sitting up and reaching for the baby.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=1.7mm]}]
+  % floor
+  \fill[gray!15] (0,0) rectangle (8.3,-0.15);
+  \draw (0,0) -- (8.3,0);
+  \tikzset{ttl/.style={font=\scriptsize\bfseries, align=center, text width=25mm},
+           head/.style={draw, fill=warm!40}}
+  % panel 1: reach & grip
+  \node[ttl] at (1.3,1.75) {1.\ Reach out,\\close hand};
+  \draw[head] (0.4,0.8) circle (0.2);
+  \draw[thick] (0.58,0.68) -- (1.95,0.13);
+  \fill[ember] (2.0,0.09) circle (0.09);
+  \node[ember, align=center] at (1.3,-0.45) {grip near floor\\($<$20\,cm)};
+  % panel 2: pull
+  \node[ttl] at (4.15,1.75) {2.\ Pull hand\\toward you};
+  \draw[head, dashed] (3.2,0.8) circle (0.2);
+  \draw[head] (3.95,0.8) circle (0.2);
+  \draw[thick] (4.13,0.68) -- (4.8,0.13);
+  \fill[ember] (4.85,0.09) circle (0.09);
+  \draw[-{Stealth[length=1.6mm]}, thick, calm] (3.25,1.18) -- (3.95,1.18);
+  \node[calm, align=center] at (4.15,-0.45) {hand fixed,\\body moves 1:1};
+  % panel 3: open & alternate
+  \node[ttl] at (7.0,1.75) {3.\ Open it,\\other hand grips};
+  \draw[head] (6.25,0.8) circle (0.2);
+  \draw[thick, gray] (6.43,0.7) -- (7.2,0.42);
+  \draw[gray, fill=white] (7.28,0.4) circle (0.09);
+  \draw[thick] (6.43,0.62) -- (7.75,0.13);
+  \fill[ember] (7.8,0.09) circle (0.09);
+  \node[gray!50!black, align=center] at (7.0,-0.45) {no sliding;\\repeat};
+\end{tikzpicture}
+\caption{Crawling: grab the floor, pull, let go, repeat.}
+\label{fig:controls}
+\end{figure}
+
+\section{User Interface and Controls}
+The game uses \textbf{hand tracking only}: no controllers or on-screen meters, and the only menu
+is a \textsc{start} card you pinch (Table~\ref{tab:controls}). To \textbf{move}, you crawl with your hands instead of using a joystick
+or teleporting. Since you only move when your arms move, it is less likely to cause motion
+sickness~\cite{laviola2000}, and it makes you feel slow and small. To \textbf{interact}, you grab,
+throw and push things directly.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Gesture} & \textbf{Effect} \\
+\midrule
+Fist/pinch near floor, pull & Crawl (alternate hands) \\
+Fist/pinch on furniture, pull down & Climb up onto it \\
+Fist/pinch on a toy, release & Pick up / throw (stuns monster) \\
+Open palm against object & Push doors, toys, furniture \\
+Pinch & Start; go to the next tutorial card \\
+Clap & Headlight on/off; restart after an ending \\
+Crawl under / into cover & Hide from the monster \\
+\bottomrule
+\end{tabularx}
+\caption{Control scheme (all hand-tracked).}
+\label{tab:controls}
+\end{table}
+
+\textbf{What you see.} Short messages appear in front of you on a dark rounded panel, such as
+``Climb into the crib to sleep'' and ``Wrong room!''. Tutorial cards wait until you pinch. Danger is shown with effects instead of meters: the screen shakes
+when something scary happens, and red edges mean the monster is chasing you. We dropped a planned
+minimap, because being lost in a dark house is part of the fear.
+
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}[t]{0.43\textwidth}\shot{house_overview.png}{floor plans}\caption{Floor plans: downstairs (left), upstairs (right)}\end{subfigure}\hspace{0.03\textwidth}
+  \begin{subfigure}[t]{0.43\textwidth}\shot{stairs.png}{stairs}\caption{The stairs: once you climb them, the monster hunts you}\end{subfigure}\\[4pt]
+  \begin{subfigure}[t]{0.43\textwidth}\shot{hiding.png}{hiding}\caption{Hiding under the crib as the monster walks by}\end{subfigure}\hspace{0.03\textwidth}
+  \begin{subfigure}[t]{0.43\textwidth}\shot{wrong_room.png}{wrong room}\caption{You lose: the wrong door}\end{subfigure}
+  \caption{The house, the stairs, hiding, and the bad ending.}
+  \label{fig:shots2}
+\end{figure*}
+
+\section{Music and Audio}
+Sound creates most of the tension. A calm lullaby plays in the intro and switches to scary music
+when the lights go out. When the monster chases you, it screams. The scream comes from the
+monster's position in 3D, so it gets louder as it gets closer. Toys squeak when you touch them,
+thrown blocks clack, and doors creak. The good ending brings back the happy music; after the wrong
+door, the scary music keeps playing.
+
+\section{Assets: Made vs.\ Used}
+\textbf{Made by us.} All game code; the player rig; the two-floor house model (modeled by Michelle
+in Blender); the poison-orb effect and our custom shaders; extra meshes such as bed skirts, curtains
+and open hiding boxes; the squeak and clack sounds; and the layout of all 15 rooms.
+\textbf{Team roles:} Zhi Hang set up the project, the VR rig, the clap headlight, hiding and the
+nursery, corridor and living room. Michelle built the house, the crawling and climbing rig, hand
+interaction, the intro, the tutorial and the first chase. Hye-Rynn built the stairs chase, toy stun, both endings
+and the upstairs rooms. Nithya added the patrolling monster, the bathrooms and the office.
+
+\textbf{From other sources} (Unity Asset Store under its standard license, unless noted):
+\begin{itemize}
+  \item DevDen Solutions, \emph{DevDen ArchViz Vol 1 -- Scotland (URP)}: most furniture.
+  \item Rad-Coders, \emph{Modern ArchViz: Sea View}: bathroom items, shelves and desks.
+  \item PixeliusVita, \emph{Fantasy Monster 01}: the monster model and animations.
+  \item Hodaart, \emph{Casual Character Collection 3}: Mom and Dad.
+  \item 3Dfrk, \emph{Picture Frames with Photos}: picture frames.
+  \item \emph{Free Wood Door Pack}: doors and door sounds.
+  \item Ezereal, \emph{Cardboard Box (Rigged)}: hiding boxes.
+  \item CrowAssets, \emph{Low Poly Stylized Bathroom Props} (rubber duck); polyperfect,
+    \emph{Poly Christmas} (teddy bear); Pandazole, \emph{Home Interior Low Poly Pack} (blocks, ball).
+  \item ElevenLabs: the music (``Happy Music'' and ``Scary Music'') and the monster's ambience and scream, all generated with ElevenLabs.
+  \item Meta XR SDK, plus Unity's URP, Input System and AI Navigation packages.
+\end{itemize}
+
+\section{Retrospective}
+\textbf{Did we reach our ``minimum necessary for success''?} Yes, except for the minimap, which we
+cut. Crawling, climbing and grabbing small objects all work with bare hands. The monster looks scary
+in the dark. Instead of complex AI, it follows a set path and gets angry when you come close, which
+turned out to be fairer and easier to learn. We also have music, a scream that gets louder as the
+monster nears, an intro, and win and lose endings.
+
+\textbf{Unexpected challenges.} Our first design was too hard. We knew how the game worked, but new
+players did not, so we had to learn to see it through their eyes. That is why we added a tutorial
+with pinch-to-continue cards and on-screen hints. It was also hard to make rooms by four people, using models from many
+sources, look like one house. Sharing one headset made testing slow, and hand tracking needed a lot
+of tuning before crawling felt smooth.
+
+\textbf{Are we satisfied?} Yes. We used store models for furniture and characters, but we like how the
+game looks, and it still scares us even though we made it. We are especially happy with the crawling,
+and hand tracking was a good direction.
+
+\textbf{Future work.} Power-ups; a monster that reacts to light and sound; more maps; more cutscenes
+and story; and a smarter monster and smoother crawling.
+
+\textbf{Is it fun?} We think so. It uses VR well: you are small and you move with your own arms. The
+sound makes the dark house feel alive. The jumpscares are a bit cheesy, but they work. We still
+got an adrenaline rush in the chase scenes, which tells us the game makes you feel really
+there~\cite{slater2009}.
+
+\textbf{Other thoughts.} Designing for a 40\,cm-tall baby changed every decision we made, from how
+high the tables are to where the monster's face appears in the jumpscare.
+
+{\footnotesize
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{laviola2000} J.~J.~LaViola Jr. A discussion of cybersickness in virtual environments.
+  \emph{ACM SIGCHI Bulletin} 32(1), 2000.
+\bibitem{slater2009} M.~Slater. Place illusion and plausibility can lead to realistic behaviour in
+  immersive virtual environments. \emph{Phil.\ Trans.\ R.\ Soc.\ B} 364, 2009.
+\end{thebibliography}}
+
+\end{document}
